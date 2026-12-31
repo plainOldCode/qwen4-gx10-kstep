@@ -1,0 +1,57 @@
+{
+ "date": "2027-01-01",
+ "concurrency": 1,
+ "thinking": false,
+ "block_size": 1344,
+ "context": 262144,
+ "worker_columns": 198,
+ "prefix_cache": true,
+ "manager_sha256": "5b60d9ac7ceb39da17429d776064e2e95638916ba7152ab050bf58bf3abd8116",
+ "scheduler_sha256": "fa9b32a8981949c5860b03ace6fd7b4f1d670dbd557c4af41dc3a5e635637a04",
+ "records": [
+  {
+   "prompt": 260731,
+   "generated": 39,
+   "total": 260770,
+   "elapsed": 46.601,
+   "cached": 0,
+   "finish": "stop",
+   "copied": true,
+   "valid_prefix": true,
+   "max_tokens": 64
+  },
+  {
+   "prompt": 262080,
+   "generated": 39,
+   "total": 262119,
+   "elapsed": 46.904,
+   "cached": 0,
+   "finish": "stop",
+   "copied": true,
+   "valid_prefix": true,
+   "max_tokens": 64
+  },
+  {
+   "prompt": 262136,
+   "generated": 8,
+   "total": 262144,
+   "elapsed": 46.86,
+   "cached": 0,
+   "finish": "length",
+   "copied": false,
+   "valid_prefix": true,
+   "max_tokens": 8
+  },
+  {
+   "prompt": 260731,
+   "generated": 39,
+   "total": 260770,
+   "elapsed": 0.255,
+   "cached": 260672,
+   "finish": "stop",
+   "copied": true,
+   "valid_prefix": true,
+   "max_tokens": 64
+  }
+ ]
+}

@@ -1,5 +1,5 @@
 {
- "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE.",
+ "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE. KStep GDN table sizing and state reservation, 2027-01-01.",
  "target": "vllm/v1/core/single_type_kv_cache_manager.py",
  "steps": [
   [
@@ -1297,44 +1297,97 @@
    ]
   ],
   [
-   1932,
+   1881,
+   1881,
+   [
+    "    @staticmethod\n",
+    "    def _rr_spares(params, block_size: int) -> int:\n",
+    "        \"\"\"Extra RecoverSSM slots, only when the group has no native spares.\"\"\"\n",
+    [
+     "base",
+     1983
+    ],
+    "            _VP_RR and params.enable_prefix_caching\n",
+    "            and params.num_speculative_blocks == 0 and _VP_RR_MAXLEN > 0\n",
+    "            and block_size >= 2 * _VP_RR_UNIT\n",
+    [
+     "base",
+     1509
+    ],
+    "            return 2 if _VP_RR_SPARES == 2 else 1\n",
+    [
+     "base",
+     90
+    ],
+    [
+     "base",
+     8
+    ],
+    [
+     "base",
+     72
+    ],
+    "    def _prefix_row_width(cls, params, block_size: int, max_len: int) -> int:\n",
+    "        # The worker and scheduler need the same position-indexed row, including\n",
+    "        # scratch slots after the very last state. VP_RR_MAXLEN is only a switch.\n",
+    [
+     "base",
+     277
+    ],
+    "            cdiv(max_len, block_size)\n",
+    "            + params.num_speculative_blocks\n",
+    "            + cls._rr_spares(params, block_size)\n",
+    [
+     "base",
+     135
+    ],
+    [
+     "base",
+     8
+    ]
+   ]
+  ],
+  [
+   1894,
+   1894,
+   [
+    "                + cls._rr_spares(params, block_size)\n"
+   ]
+  ],
+  [
+   1916,
+   1917,
+   [
+    "            return cls._prefix_row_width(params, block_size, max_len)\n"
+   ]
+  ],
+  [
+   1922,
+   1923,
+   [
+    "        self, kv_cache_group: KVCacheGroup, block_pool: BlockPool,\n",
+    "        *, rr_model_len: int | None = None, **kwargs\n"
+   ]
+  ],
+  [
+   1931,
    1932,
    [
-    [
-     "diff",
-     323
-    ],
-    [
-     "diff",
-     324
-    ],
-    [
-     "diff",
-     325
-    ],
-    [
-     "diff",
-     326
-    ],
-    [
-     "diff",
-     327
-    ],
-    [
-     "diff",
-     328
-    ],
-    [
-     "diff",
-     329
-    ],
+    "        rr_spares = self._rr_spares(params, self.block_size)\n",
+    "        self.num_speculative_blocks = params.num_speculative_blocks + rr_spares\n",
+    "        self._vp_rr_on = rr_spares > 0\n",
+    "        self._vp_rr_width = 0\n",
     [
      "diff",
      330
     ],
+    "            if rr_model_len is None or rr_model_len <= 0:\n",
+    "                raise ValueError(\"VP-RR requires the scheduler model length\")\n",
+    "            self._vp_rr_width = self._prefix_row_width(\n",
+    "                params, self.block_size, rr_model_len\n",
     [
-     "diff",
-     331
+     "base",
+     336
     ],
     [
      "diff",
@@ -1514,6 +1567,14 @@
      "diff",
      375
     ]
+   ]
+  ],
+  [
+   3485,
+   3485,
+   [
+    "    if issubclass(manager_class, MambaManager):\n",
+    "        kwargs[\"rr_model_len\"] = max_model_len\n"
    ]
   ]
  ]

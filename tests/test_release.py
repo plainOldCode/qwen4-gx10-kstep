@@ -61,6 +61,40 @@ class TestRelease(unittest.TestCase):
             if record["source"] == "local":
                 assemble.check(assemble.PLAN / "new" / name, record["expected"])
 
+    def test_gdn_limits(self):
+        flags, env = kstep.ENGINE["flags"], kstep.ENGINE["env"]
+        context = int(flags[flags.index("--max-model-len") + 1])
+        block = int(flags[flags.index("--block-size") + 1])
+        self.assertEqual(context, 262144)
+        self.assertEqual(int(env["VP_RR_MAXLEN"]), context)
+        self.assertEqual(env["VP_RR"], "1")
+        self.assertEqual(int(env["VP_RR_SPARES"]), 2)
+        self.assertIn("--use-replayssm", flags)
+        self.assertEqual((context + block - 1) // block + int(env["VP_RR_SPARES"]), 198)
+
+    def test_engine_checksums_match_runtime(self):
+        manifest = assemble.read(assemble.PLAN / "manifest.json")
+        runtime = assemble.read(assemble.PLAN / "runtime.json")["files"]
+        self.assertEqual({k: v["expected"] for k, v in manifest.items()},
+                         {row["file"]: row["sha"] for row in runtime})
+        for name in ("sched/scheduler.py", "single_type_kv_cache_manager.py"):
+            path = "vllm/v1/core/" + name
+            changes = assemble.PLAN / "edits" / (path + ".json")
+            self.assertEqual(assemble.read(changes)["target"], path)
+        manager = assemble.PLAN / "edits/vllm/v1/core/single_type_kv_cache_manager.py.json"
+        self.assertIn("KStep GDN", assemble.read(manager)["change_notice"])
+
+    def test_boundary_measurements(self):
+        records = assemble.read(assemble.ROOT / "results/gdn-boundary.json")["records"]
+        self.assertEqual([r["total"] for r in records], [260770, 262119, 262144, 260770])
+        self.assertEqual([r["finish"] for r in records], ["stop", "stop", "length", "stop"])
+        for row in records:
+            self.assertEqual(row["total"], row["prompt"] + row["generated"])
+            self.assertLessEqual(row["generated"], row["max_tokens"])
+            self.assertLessEqual(row["cached"], row["prompt"])
+            self.assertTrue(row["valid_prefix"])
+        self.assertEqual(records[-1]["cached"], 260672)
+
     def test_role_policies(self):
         policy = assemble.read(assemble.CFG / "live.json")
         self.assertEqual(policy["core7"], [[5, 2, 1, 1]])

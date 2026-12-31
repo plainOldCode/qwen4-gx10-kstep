@@ -137,11 +137,11 @@
   "edits_sha256": "748485343f2b519d5a23c69691f176dfbc3b9e9f21c32455722dbf039aa96df7"
  },
  "vllm/v1/core/single_type_kv_cache_manager.py": {
-  "expected": "73522379671b08201b076a166c58b325a160628c02f7520efa31a1ea45370eee",
+  "expected": "5b60d9ac7ceb39da17429d776064e2e95638916ba7152ab050bf58bf3abd8116",
   "source": "image",
   "source_sha256": "19d5a18dd317a20dfd27be33a8c506e479e2a14d5f9c08d6faacdf7cffe48ebb",
   "diff_sha256": "bd1d738d4b2910ea7811f57bff8849826345cd926a1b26fa75b83b64c1056bf6",
-  "edits_sha256": "5e951c02b09f05baf2ea048ba6abb956779d3e8710c85ef910dc1062a65bf3fb"
+  "edits_sha256": "0fc525dd9905db906bd625396d9833eebbd6eae490b532f3450012b4b7ef6b3f"
  },
  "vllm/v1/worker/gpu/model_runner.py": {
   "expected": "ca28919f395dc3fe0f4157bb5f06e406b61f0f639933482a9814f03a5df3157d",

@@ -95,7 +95,7 @@
   },
   {
    "file": "vllm/v1/core/single_type_kv_cache_manager.py",
-   "sha": "73522379671b08201b076a166c58b325a160628c02f7520efa31a1ea45370eee"
+   "sha": "5b60d9ac7ceb39da17429d776064e2e95638916ba7152ab050bf58bf3abd8116"
   },
   {
    "file": "vllm/v1/worker/gpu/model_runner.py",
