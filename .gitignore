@@ -1,0 +1,9 @@
+.local/
+__pycache__/
+*.pyc
+*.pt
+*.safetensors
+*.so
+*.log
+.env*
+.DS_Store

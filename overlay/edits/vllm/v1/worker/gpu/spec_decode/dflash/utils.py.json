@@ -1,0 +1,67 @@
+{
+ "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE.",
+ "target": "vllm/v1/worker/gpu/spec_decode/dflash/utils.py",
+ "steps": [
+  [
+   51,
+   52,
+   [
+    "    if _mbx_dquant is not None and not int(__import__(\"os\").environ.get(\"VP_DRAFT_BITS\") or 0):\n"
+   ]
+  ],
+  [
+   79,
+   85,
+   [
+    "        _mbx_q = __import__(\"os\").environ.get(\"MBX_DFLASH_DRAFT_HEAD\",\"\")\n",
+    [
+     "diff",
+     6
+    ],
+    [
+     "diff",
+     7
+    ],
+    [
+     "diff",
+     8
+    ],
+    [
+     "diff",
+     9
+    ],
+    "        else:\n",
+    [
+     "indent",
+     79,
+     "            "
+    ],
+    [
+     "indent",
+     80,
+     "                "
+    ],
+    [
+     "indent",
+     49,
+     "            "
+    ],
+    [
+     "indent",
+     82,
+     "                "
+    ],
+    [
+     "indent",
+     83,
+     "            "
+    ],
+    [
+     "indent",
+     84,
+     "                "
+    ]
+   ]
+  ]
+ ]
+}

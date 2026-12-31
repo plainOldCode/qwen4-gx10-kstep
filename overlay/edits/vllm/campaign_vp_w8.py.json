@@ -1,0 +1,14 @@
+{
+ "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE.",
+ "target": "vllm/campaign_vp_w8.py",
+ "steps": [
+  [
+   340,
+   340,
+   [
+    "        from vllm import gx_watch as _gt\n",
+    "        _gt.certify(model)\n"
+   ]
+  ]
+ ]
+}

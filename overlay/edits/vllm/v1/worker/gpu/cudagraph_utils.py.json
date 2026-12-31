@@ -1,0 +1,49 @@
+{
+ "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE.",
+ "target": "vllm/v1/worker/gpu/cudagraph_utils.py",
+ "steps": [
+  [
+   89,
+   89,
+   [
+    "    sd_rows: tuple[int, ...] = ()\n"
+   ]
+  ],
+  [
+   833,
+   833,
+   [
+    "                sd_rows=desc.sd_rows,\n"
+   ]
+  ],
+  [
+   927,
+   927,
+   [
+    "    sd_rows: tuple[int, ...] = (),\n"
+   ]
+  ],
+  [
+   935,
+   935,
+   [
+    "    if sd_rows:\n",
+    "        assert full_cudagraph and pcp_manager is None\n",
+    "        assert len(sd_rows)==num_reqs and 5<=num_reqs<=8 and sum(sd_rows)==num_tokens\n",
+    "        assert max(sd_rows)==max_query_len and min(sd_rows)>=2\n",
+    "        # Reconstruct *both* the host and device query boundaries before\n",
+    "        # attention metadata is made, including GDN and full QSA routing.\n",
+    "        lens=input_batch.num_scheduled_tokens\n",
+    "        lens[:]=sd_rows\n",
+    "        offsets=input_batch.query_start_loc_np\n",
+    "        offsets[0]=0\n",
+    "        lens.cumsum(out=offsets[1:])\n",
+    "        assert int(offsets[-1])==num_tokens\n",
+    "        input_batch.seq_lens_cpu_upper_bound.copy_(torch.from_numpy(lens))\n",
+    "        input_batch.seq_lens.copy_(torch.from_numpy(lens))\n",
+    "        input_batch.query_start_loc.copy_(torch.from_numpy(offsets))\n",
+    "        input_batch.logits_indices.copy_(input_batch.query_start_loc[1:]-1)\n"
+   ]
+  ]
+ ]
+}

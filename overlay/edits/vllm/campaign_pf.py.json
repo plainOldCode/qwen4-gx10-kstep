@@ -1,0 +1,32 @@
+{
+ "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE.",
+ "target": "vllm/campaign_pf.py",
+ "steps": [
+  [
+   2141,
+   2141,
+   [
+    "        from vllm import gx_watch as _ns\n",
+    "        if is_prefill and _ns.ns_enabled('plain'):\n",
+    "            g=0\n",
+    "        if _ns._slice_probe:\n",
+    "            _ns.ns_scan('qsa_query',qt)\n",
+    "            _ns.ns_scan('qsa_gate',gate)\n"
+   ]
+  ],
+  [
+   2146,
+   2146,
+   [
+    "            if _ns._slice_probe:_ns.ns_scan('qsa_group_out',out)\n"
+   ]
+  ],
+  [
+   2156,
+   2156,
+   [
+    "        if _ns._slice_probe:_ns.ns_scan('qsa_base_out',out)\n"
+   ]
+  ]
+ ]
+}

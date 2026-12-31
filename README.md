@@ -1,0 +1,120 @@
+# Qwen4 on two GX10s · KStep C16
+
+두 대의 ASUS GX10을 텐서 병렬로 묶어 Qwen4-35B-A3B를 `dgx-local`이라는 이름으로 서빙하는 실험 레시피입니다. 한국어·영어·Python·TypeScript 혼합 요청에 맞춰 DFlash2의 검증 길이와 도구 호출 처리를 조정했습니다.
+
+**Two NVIDIA GB10 nodes, one OpenAI-compatible endpoint.** This release contains the local builder, edit plans, gateway, configuration and anonymized measurements for KStep S52.0.KShort with g4.R.CFMAP. Bring your own licensed runtime and weights. Start with [setup](#setup) and [source credits](THIRD_PARTY.md).
+
+| 항목 | 운영 기준 |
+|---|---|
+| 하드웨어 | ASUS GX10 2대, 각 NVIDIA GB10 1개, 전용 RoCE 연결, TP=2 |
+| 모델 | RadixArk NVFP4 기반 + Alssndr0 `weights-1` 혼합 정밀도 가중치 |
+| 추측 디코딩 | karwin7664 KO DFlash2 B16, LangFix v4, KCross, 7세션 S52, KShort |
+| 런타임 | myllmbox v1.4 vLLM, Humming W13 대기 순서 수정, Krepair, QSA 512행 정렬 |
+| 컨텍스트 | 요청당 입력과 생성 합계 최대 262,144토큰. 메모리 사용률 0.80에서 KV 자동 할당 |
+| 동시성 | 엔진에서 동시에 처리할 시퀀스 최대 16개. 초과 요청은 대기할 수 있음 |
+| 접속 | 0번 노드의 `http://127.0.0.1:8000/v1`, 모델 `dgx-local` |
+
+혼합 C8 네 묶음에서 **32/32건이 정상 종료하고 요청부터 종료까지 각각 55 tok/s를 넘었습니다.** 최저 56.02, 평균 63.56 tok/s였습니다. C16 평균은 50.11, 최저는 35.08 tok/s입니다. 109문항 모의 도구 평가 네 번의 원점수는 218점 만점에 218·217·218·218점입니다. [측정 조건, 실패 사례와 CSV](BENCHMARKS.md)를 함께 확인하세요.
+
+> [!WARNING]
+> C32 별도 시험에서 두 번째 노드에 CUDA 메모리 접근 오류와 Xid 31이 발생했습니다. 이 릴리스는 C16으로 제한합니다. 256K 길이의 요청 16개를 한꺼번에 채우는 시험은 수행하지 않았습니다. C16은 동시 처리 상한이며 개별 속도를 보장하지 않습니다.
+
+## Setup
+
+### 1. 두 노드에서 준비
+
+Linux aarch64, Python 3.10 이상, Git, curl, NVIDIA 드라이버와 NVIDIA Container Toolkit을 갖춘 Docker, RoCE 장치가 필요합니다. 로그인 사용자는 일반 사용자로 Docker를 실행할 수 있어야 합니다. 모델과 보조 파일만 각 노드에 약 66.2 GB가 필요합니다. 이미지, 빌드, 캐시 용량은 별도입니다.
+
+```bash
+git clone https://github.com/plainOldCode/qwen4-gx10-kstep.git
+cd qwen4-gx10-kstep
+python3 -B -m unittest discover -s tests
+python3 -B verify_results.py
+```
+
+위 두 검사는 네트워크와 GPU를 사용하지 않습니다. 원저자의 [이용 조건과 출처](THIRD_PARTY.md), [고정 버전](config/engine.json), [다운로드 목록](config/weights.json)을 먼저 검토하세요. 런타임은 `--trust-remote-code`를 사용합니다. 신뢰하는 입력만 사용하고 전용 데이터 디렉터리에 다른 소스나 가중치를 섞지 마세요.
+
+```bash
+export KSTEP_DATA="$HOME/kstep-data"
+docker pull myllmbox/qwen4-35b-a3b-vllm:v1.4
+docker image inspect myllmbox/qwen4-35b-a3b-vllm:v1.4 --format '{{.Id}}'
+python3 -B kstep.py fetch
+python3 -B kstep.py prepare
+python3 -B kstep.py preflight
+```
+
+- 새 터미널에서도 같은 `KSTEP_DATA`를 지정하세요. 생략하면 저장소 아래 `.local`을 사용합니다.
+- `fetch`는 Alssndr0의 고정 커밋과 외부 파일을 받아 SHA-256을 검사합니다. 이미 있는 파일도 확인합니다. LangFix v4 파일은 원본 경로의 내용이 바뀌면 검사가 실패합니다.
+- `prepare`는 로컬 Docker **이미지 구성 ID**를 확인합니다. 레지스트리 매니페스트 다이제스트와 다릅니다. 태그가 바뀌어 해당 ID가 없으면 호환되는 이미지 사본이 필요합니다. 검사 값을 임의로 바꾸지 마세요.
+- 원본 파일은 읽기 전용으로 마운트합니다. 빌드 컨테이너는 네트워크와 GPU를 사용하지 않습니다. [조립 계획](overlay/manifest.json)에 따라 파일 45개를 만들고, QSA 라이브러리 두 개와 어휘·문자 분류표를 생성합니다. 기존 `prepared`를 덮어쓰지 않습니다. 입력 변경 시 기존 결과를 별도 보관한 뒤 재빌드하세요.
+- `preflight`는 게이트웨이 모의 테스트입니다. GPU 통신이나 모델 생성을 검증하려면 아래 두 랭크가 모두 기동해야 합니다.
+
+### 2. 각 호스트의 통신 장치 지정
+
+`ip -br address`, `rdma link`, `ls /dev/infiniband`, `show_gids` 등으로 사설 인터페이스와 RoCE GID를 확인합니다. 다음은 예시입니다. 두 노드에서 `KSTEP_MASTER`만 같은 0번 노드 주소로 두고 나머지는 장비에 맞게 설정하세요.
+
+```bash
+export KSTEP_MASTER=10.20.30.1
+export KSTEP_IP=10.20.30.1   # rank 1 예시 10.20.30.2
+export KSTEP_IFACE=fabric0
+export KSTEP_HCA=mlx5_0:1,mlx5_1:1
+export KSTEP_GID_INDEX=3
+export KSTEP_RDMA=uverbs0,uverbs1,rdma_cm
+export KSTEP_CPUS=5-9,15-19
+```
+
+런타임은 호스트 네트워크를 사용합니다. 두 장비 사이에 신뢰할 수 있는 전용 망을 두고 분산 통신 포트와 백엔드를 외부에 노출하지 마세요. 마스터 포트는 29999이며 분산 작업이 추가 포트를 사용할 수 있습니다. [vLLM 보안 안내](https://docs.vllm.ai/en/latest/usage/security/)도 확인하세요. 실행기는 방화벽, Tailscale, 인증 설정 또는 기존 서비스를 변경하지 않습니다.
+
+### 3. 순서 확인 후 기동
+
+두 장비 모두 GPU와 메모리가 비어 있고 필요한 포트가 사용 가능한지 확인합니다. `plan`은 캐시 경로를 준비하고 실행할 명령을 출력합니다. 출력에는 장비의 사설 설정이 들어갑니다. `serve`는 각 장비에서 거의 동시에 시작하고 터미널을 유지하세요.
+
+```bash
+# Host 0
+python3 -B kstep.py plan --rank 0
+python3 -B kstep.py serve --rank 0
+```
+
+```bash
+# Host 1
+python3 -B kstep.py plan --rank 1
+python3 -B kstep.py serve --rank 1
+```
+
+0번 노드에서 백엔드가 준비되면 별도 터미널로 게이트웨이를 시작합니다. 첫 기동에서는 커널 컴파일과 그래프 캡처에 시간이 걸립니다.
+
+```bash
+curl -fsS http://127.0.0.1:18059/v1/models
+python3 -B kstep.py api
+```
+
+### 4. 요청 확인
+
+```bash
+curl -fsS http://127.0.0.1:8000/health
+curl -fsS http://127.0.0.1:8000/v1/models
+curl -fsS http://127.0.0.1:8000/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"dgx-local","messages":[{"role":"user","content":"가을 하늘을 한 문장으로 묘사해 주세요."}],"max_tokens":8192,"temperature":0,"seed":42,"chat_template_kwargs":{"enable_thinking":true,"reasoning_effort":"high"},"vllm_xargs":{"gx_ko":1}}'
+```
+
+게이트웨이는 로컬 전용이며 사용자 인증을 제공하지 않습니다. 원격 접속은 접근 제어와 TLS를 적용한 사설 프록시를 통해 구성하세요. 중지할 때는 새 요청을 막고 활성 요청이 끝나면 0번에서 `docker stop kstep-c16-api`, 이후 각 노드에서 해당 `kstep-c16-r0` 또는 `kstep-c16-r1`을 중지하세요. 자동 재시작은 설정하지 않습니다.
+
+## 요청별 정책
+
+[역할별 JSON](config/request-parameters.json)을 `/v1/chat/completions` 요청에 명시하면 벤치마크 조건을 맞출 수 있습니다. 일반 요청은 직전 사용자 문장에서 언어와 코드를 추정합니다. 응답 헤더 `X-DGX-Route`로 선택 결과를 확인하세요.
+
+| 종류 | 적용 내용 |
+|---|---|
+| 한국어 본문 | `vllm_xargs.gx_ko=1` |
+| Python, TypeScript | high에서 `thinking_token_budget` 2,048 또는 1,280과 `vllm_xargs.gx_compact_budget=1` |
+| 함수 도구 | T 지침과 R 병합, CFMAP 검사. 도구가 있는 요청에는 [기본 지침](config/system.txt)과 [추가 지침](config/tool-selected.txt)이 포함됩니다. |
+| Responses, Completions | 엔진의 기본 경로를 사용합니다. 채팅 전용 정책은 적용되지 않습니다. |
+
+도구 경로는 함수 호출을 제안하고 형식을 검사합니다. 실제 실행, 수신자·권한 확인, 중복 방지, 변경 후 상태 조회는 클라이언트에서도 처리하세요. 모의 평가 만점이 실제 운영의 안전을 보장하지 않습니다.
+
+## 검증 범위와 저작권
+
+운영 두 노드에서는 16개 요청 동시 처리와 API 경로를 확인했습니다. 별도 빌드로 엔진 파일 45개, 게이트웨이, 어휘와 문자 분류표를 대조했습니다. QSA 두 라이브러리는 실행 코드와 GPU 코드가 일치했으나 심볼 문자열 차이가 있어 파일 해시는 달랐습니다. 새 장비에 공개판만 내려받아 처음부터 두 노드를 기동하는 전 과정은 아직 검증하지 않았습니다.
+
+직접 작성한 코드와 문서는 [Apache-2.0](LICENSE)으로 제공합니다. 타사 자료에는 개별 원저작자의 조건이 적용됩니다. [NOTICE](NOTICE)와 [출처 및 라이선스](THIRD_PARTY.md)를 함께 확인하세요. 이미지, 모델 가중치, 빌드한 바이너리와 운영 로그는 포함하지 않습니다.

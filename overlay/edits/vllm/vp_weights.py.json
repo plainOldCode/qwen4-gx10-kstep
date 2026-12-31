@@ -1,0 +1,258 @@
+{
+ "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE.",
+ "target": "vllm/vp_weights.py",
+ "steps": [
+  [
+   19,
+   19,
+   [
+    "from vllm import gx_watch as _gt\n"
+   ]
+  ],
+  [
+   108,
+   109,
+   [
+    "        if 0 < x2.shape[0] <= 128 and getattr(layer,\"prefix\",\"\").endswith((\".linear_attn.out_proj\",\".self_attn.o_proj\")):\n",
+    "            y = _gt.pg_dense(self,x2)\n",
+    "        elif _gt.post_use(\"s\",x2.shape[0]) and \".mlp.shared_expert.\" in getattr(layer,\"prefix\",\"\"):\n",
+    "            y = _gt.pg_dense(self,x2)\n",
+    "            _gt.pg_note(\"shared-\"+str(self.n),str((self.lay._gx_shared_fixed if x2.shape[0]>=256 else self.lay._gx_shared_small)[\"block_shape\"]))\n",
+    [
+     "base",
+     277
+    ],
+    [
+     "indent",
+     108,
+     "            "
+    ]
+   ]
+  ],
+  [
+   117,
+   118,
+   [
+    "def _rescore_kernel(X, W, IDX, Y, SX, SY, LFCLASS, LFCORR, IN_PLACE: tl.constexpr, TOPK: tl.constexpr, K: tl.constexpr, BC: tl.constexpr, BK: tl.constexpr):\n"
+   ]
+  ],
+  [
+   126,
+   126,
+   [
+    "    group = tl.load(LFCLASS + ids).to(tl.int32)\n",
+    "    acc += tl.load(LFCORR + m * 18 + group)\n"
+   ]
+  ],
+  [
+   138,
+   138,
+   [
+    "        from vllm.gx10_langfix import LangFix4\n",
+    "        self.langfix=LangFix4(os.environ['LANGFIX_PATH'],w.device)\n"
+   ]
+  ],
+  [
+   148,
+   148,
+   [
+    "        # Rank the corrected screen. Recomputed exact values below overwrite the\n",
+    "        # selected scores, so their correction is added once in the rescore kernel.\n",
+    "        y, correction = self.langfix.screen(x,y,compact)\n"
+   ]
+  ],
+  [
+   150,
+   151,
+   [
+    "        _rescore_kernel[(x.shape[0], k // 8)](x, self.w, ids, out, x.stride(0), out.stride(0), self.langfix.cls, correction, IN_PLACE=not compact, TOPK=k, K=x.shape[1], BC=8, BK=256,\n"
+   ]
+  ],
+  [
+   268,
+   269,
+   [
+    "        from vllm.gx_tp2 import dense_shard\n",
+    "        lay = _layer(fmt, G, n, k, dense_shard(self.file.layer(name),mod,name,n,k), w.device)\n"
+   ]
+  ],
+  [
+   340,
+   340,
+   [
+    "    if _gt.pf_check and _gt.ns_enabled('aux1') and m>=256:\n",
+    "        old_probe=_gt._slice_probe\n",
+    "        _gt._slice_probe=False\n",
+    "        try:\n",
+    "            for i in range(0,m,128):\n",
+    "                sl=slice(i,i+128)\n",
+    "                _run_experts(L,output[sl],x[sl],topk_weights[sl],topk_ids[sl],activation)\n",
+    "        finally:\n",
+    "            _gt._slice_probe=old_probe\n",
+    "        if old_probe:_gt.ns_scan('split_output',output)\n",
+    [
+     "base",
+     371
+    ],
+    "    if _gt._slice_probe:\n",
+    "        _gt.ns_scan('routed_x',x)\n",
+    "        _gt.ns_scan('route_weight',topk_weights)\n",
+    "        _gt.ns_scan('ids_ok',torch.where((topk_ids>=0)&(topk_ids<n_exp),1.,float('nan')))\n"
+   ]
+  ],
+  [
+   342,
+   342,
+   [
+    "    if 0<m<256:\n",
+    "        # Keep the existing specialized <=16-row pair for the entire small-row range.\n",
+    "        c1,c2=table[16]\n",
+    "    pinned=_gt.post_use(\"e\",m)\n",
+    "    if pinned:\n",
+    "        c1,c2=_gt.pg_config(up,True),_gt.pg_config(down,True)\n",
+    "        _gt.pg_note(\"routed\",str((c1[\"block_shape\"],c1[\"warp_shape\"],c2[\"block_shape\"],c2[\"warp_shape\"])))\n",
+    "    # The safety path and all decode shapes stay on the inherited kernels.\n",
+    "    risk=bool(_gt.pf_check and pinned and m>=1024)\n",
+    "    mode=(_gt.cfg or {}).get('hm','base') if risk else 'base'\n",
+    "    original_c1=c1\n",
+    "    # TuningConfig controls the GEMM launch. Do not mutate either rank's cached dict.\n",
+    "    if mode in ('nopdl','sealed','orderedoff'):\n",
+    "        c1=dict(c1,use_pdl=False)\n",
+    "    if mode in ('private','sealed','orderedprivate'):\n",
+    "        c1=dict(c1,smem_reuse_mode='none')\n",
+    "    if mode=='tile':\n",
+    "        if not hasattr(up,'_hm_tile'):\n",
+    "            candidates=H.get_default_tuning_configs(up,use_batch_invariant=True,gemm_type=\"indexed\")\n",
+    "            valid=[d for lo,hi,d in candidates if d['warp_shape'][2]==d['block_shape'][2] and tuple(d['block_shape'])!=tuple(c1['block_shape'])]\n",
+    "            alt=min(valid,key=lambda d:abs(d['block_shape'][0]-32)) if valid else c1\n",
+    "            up._hm_tile=dict(alt,use_stream_k=False,use_f16_accum=False)\n",
+    "        c1=up._hm_tile\n"
+   ]
+  ],
+  [
+   344,
+   346,
+   [
+    "    def align(block,ids=topk_ids,pad=False):\n",
+    "        r = moe_align_block_size(topk_ids=ids, block_size=block, num_experts=n_exp, expert_map=None, pad_sorted_ids=pad, ignore_invalid_experts=True)\n"
+   ]
+  ],
+  [
+   348,
+   351,
+   [
+    "    a1 = align(b1,pad=mode=='align')\n",
+    "    a2 = a1 if b2 == b1 and mode!='align' else align(b2)\n",
+    "    kw = {\"valid_shape_m\": rows, \"compute_config\": {\"gemm_type\": \"indexed\",\"use_batch_invariant\":pinned}}\n"
+   ]
+  ],
+  [
+   352,
+   352,
+   [
+    [
+     "base",
+     414
+    ],
+    "    if _gt.pf_check and _gt.ns_enabled('aux2'):gate_up.fill_(float('nan'))\n"
+   ]
+  ],
+  [
+   354,
+   356,
+   [
+    "        if not risk:\n",
+    "            H.forward_layer(up,x,outputs=gate_up,top_k=topk,tuning_config=c1,valid_shape_m=rows,compute_config={\"gemm_type\":\"indexed\",\"fuse_swiglu\":True,\"use_batch_invariant\":pinned},**a1)\n",
+    "            act=gate_up.view(-1)[:rows*inter].view(rows,inter)\n",
+    [
+     "base",
+     277
+    ],
+    "            # W13 changes only. Down, weighted reduction, GDN and the original Krepair follow unmodified.\n",
+    "            width={'s128':128,'s192':192,'s256':256,'s384':384}.get(mode,0)\n",
+    "            if mode in ('adaptive','orderedsplit') and 1280<=m<=3072:width=384\n",
+    "            fused={\"gemm_type\":\"indexed\",\"fuse_swiglu\":True,\"use_batch_invariant\":True}\n",
+    "            def hm_w13(dst):\n",
+    "                out=dst.view(-1)[:rows*inter].view(rows,inter)\n",
+    "                if mode=='sync':torch.cuda.current_stream().synchronize()\n",
+    "                if mode=='poison':dst.fill_(float('nan'))\n",
+    "                if mode=='split':\n",
+    "                    # The packed Alssndr0 weights alternate eight gate and eight value columns.\n",
+    "                    H.forward_layer(up,x,outputs=dst,top_k=topk,tuning_config=c1,valid_shape_m=rows,compute_config=dict(fused,fuse_swiglu=False),**a1)\n",
+    "                    pairs=dst.view(rows,inter//8,2,8)\n",
+    "                    g=pairs[:,:,0,:].float()\n",
+    "                    activated=(g/(1.+torch.exp(-g))).to(dst.dtype)*pairs[:,:,1,:]\n",
+    "                    out.copy_(activated.reshape(rows,inter))\n",
+    "                elif width:\n",
+    "                    for first in range(0,m,width):\n",
+    "                        stop=min(first+width,m)\n",
+    "                        r=(stop-first)*topk\n",
+    "                        # Allocate the full unfused capacity required by Humming for each slice.\n",
+    "                        partial=torch.empty((r,2*inter),dtype=x.dtype,device=x.device)\n",
+    "                        routing=align(b1,topk_ids[first:stop])\n",
+    "                        H.forward_layer(up,x[first:stop],outputs=partial,top_k=topk,tuning_config=c1,valid_shape_m=r,compute_config=fused,**routing)\n",
+    "                        out[first*topk:stop*topk].copy_(partial.view(-1)[:r*inter].view(r,inter))\n",
+    [
+     "indent",
+     146,
+     "                "
+    ],
+    "                    H.forward_layer(up,x,outputs=dst,top_k=topk,tuning_config=c1,valid_shape_m=rows,compute_config=fused,**a1)\n",
+    [
+     "indent",
+     153,
+     "                "
+    ],
+    "            act=hm_w13(gate_up)\n",
+    "            _gt.hm_note(mode,c1,m,width or (int(tuple(c1['block_shape'])!=tuple(original_c1['block_shape'])) if mode=='tile' else 1))\n",
+    "            if _gt._slice_probe and _gt.tag.startswith('NXSDQH') and _gt._slice_idx in (4,8,26) and len(_gt.hm_compare)<9:\n",
+    "                ref_buf=torch.full_like(gate_up,float('nan'))\n",
+    "                ref_align=align(original_c1['block_shape'][0]) if mode in ('tile','align') else a1\n",
+    "                H.forward_layer(up,x,outputs=ref_buf,top_k=topk,tuning_config=original_c1,valid_shape_m=rows,compute_config=fused,**ref_align)\n",
+    "                _gt.hm_shadow(act,ref_buf.view(-1)[:rows*inter].view(rows,inter),m,mode)\n",
+    "                del ref_buf\n"
+   ]
+  ],
+  [
+   361,
+   361,
+   [
+    "    if _gt._slice_probe:\n",
+    "        _gt.ns_scan('gate_up_act',act.view(m,topk*inter))\n",
+    "        if FUSE:\n",
+    "            def _again1(reuse=False):\n",
+    "                fresh=gate_up if reuse else torch.full_like(gate_up,float('nan'))\n",
+    "                if risk:return hm_w13(fresh)\n",
+    "                H.forward_layer(up,x,outputs=fresh,top_k=topk,tuning_config=c1,valid_shape_m=rows,compute_config={\"gemm_type\":\"indexed\",\"fuse_swiglu\":True,\"use_batch_invariant\":pinned},**a1)\n",
+    "                return fresh.view(-1)[:rows*inter].view(rows,inter)\n",
+    "            w13_pair=_gt.ns_gemm_check(act,x,topk_ids,a1,'w13_swiglu',c1,_again1,False)\n",
+    [
+     "base",
+     414
+    ],
+    "    if _gt.pf_check and _gt.ns_enabled('aux2'):y.fill_(float('nan'))\n"
+   ]
+  ],
+  [
+   362,
+   362,
+   [
+    "    if _gt._slice_probe:\n",
+    "        _gt.ns_scan('down',y.view(m,topk*hidden))\n",
+    "        def _again2(reuse=False,corrected=None):\n",
+    "            fresh=y if reuse else torch.full_like(y,float('nan'))\n",
+    "            H.forward_layer(down,act if corrected is None else corrected,outputs=fresh,top_k=1,tuning_config=c2,**a2,**kw)\n",
+    "            return fresh\n",
+    "        _gt.ns_gemm_check(y,act,topk_ids,a2,'w2',c2,_again2,False,upstream=w13_pair if FUSE else None)\n"
+   ]
+  ],
+  [
+   386,
+   386,
+   [
+    "            from vllm.gx_tp2 import expert_shard\n",
+    "            t1,t2 = expert_shard(t1,t2,mod,i)\n"
+   ]
+  ]
+ ]
+}

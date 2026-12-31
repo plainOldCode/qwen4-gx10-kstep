@@ -1,0 +1,45 @@
+qwen4-35b-a3b-spark-vllm
+Serving scripts and engine changes for Qwen4-35B-A3B on one DGX Spark, on vLLM. The repository does not contain the vLLM
+image or copies of its files. Its release weights-1 on GitHub holds weight files of ours, described below.
+
+Weight files (release weights-1, downloaded by run.sh into models/spark-weights): modified versions of the weights of
+Qwen4-35B-A3B, Copyright the Qwen team, licensed under Apache 2.0, as are these files. dense.safetensors holds the dense layers and
+the LM head, quantized to 3, 5 and 6 bits from the BF16 weights in RadixArk/Qwen4-35B-A3B-NVFP4 (revision 7d83fac);
+experts-00 to experts-09.safetensors hold the routed experts, quantized to 4 bits from Qwen/Qwen4-35B-A3B-FP8 (revision
+4d35041). PATCHES.md, section Weights, says how. They contain nothing of the drafter.
+
+Models (downloaded by run.sh from Hugging Face at pinned revisions, not redistributed here):
+- Qwen4-35B-A3B by the Qwen team, licensed under Apache 2.0.
+- RadixArk/Qwen4-35B-A3B-NVFP4 by RadixArk, licensed under Apache 2.0 according to its model card.
+- RadixArk/Qwen4-35B-A3B-Dflash2 by RadixArk. Its model card states no license at the pinned revision; check the
+  repository's terms before use.
+
+The engine is the public image myllmbox/qwen4-35b-a3b-vllm:v1 (pinned by digest in run.sh), pulled from Docker Hub by
+run.sh: vLLM (https://github.com/vllm-project/vllm, Apache 2.0) at commit f247de72b with the changes described by its
+publishers in https://github.com/myllmbox/qwen4-35B-A3B-recipe. This repository changes that image's files only at
+container start, inside the container: files/edits/ holds unified diffs without context lines (our added lines and the
+original lines they replace) and files/modules/ holds new files of ours. files/apply.py checks the sha256 of
+every file before and after. Each changed or new file starts with a one-line notice naming this repository.
+
+mbx_sched.py, mbx_sidecar.py (files/modules/) and the matching hooks are a port of the layer-sliced prefill in
+https://github.com/Alssndr0/qwen38-flash-coder (Apache 2.0), by the same author as this repository.
+
+files/kernels/ holds the CUDA sources of one kernel that run.sh builds inside the image:
+- pf-qsa/: src/cake_ecb46_kernel.orig.cu is FlashInfer's generated cake QSA NVFP4 kernel (Copyright FlashInfer team,
+  Apache 2.0), unchanged. src/pfqsa_g2_kernel.cu and src/pfqsa_g4_kernel.cu are modified copies of it, marked as such
+  at the top; the other files there are ours.
+The products with this recipe's weights call the humming library that ships in the image (humming-kernels 0.1.20,
+https://github.com/vllm-project/humming, Apache 2.0). files/edits/humming/ adds to two of its files; none is copied here.
+
+files/modules/vllm/vp_cutedsl_cache.py is a port of kernels/cutedsl_disk_cache.py from
+https://github.com/sfxnz/Qwen4-35B-A3B-FP8-vLLM-DGX-Spark, Copyright (c) 2026 sfxnz, MIT License; the MIT notice is
+kept in the file.
+
+bench/speedcard.py is a Python port of the Decode bench of sparkDash (https://github.com/MiaAI-Lab/sparkDash),
+Copyright 2026 Mia's AI Lab, licensed under Apache 2.0. bench/sparkdash_prompts.json holds prompts copied from
+sparkDash's src/shared/llmPrompts.js at commit e6bf136.
+
+files/data/hot49152_mix.pt (a list of token ids) was built from token frequencies of model replies in coding-agent
+traces, open-source Python libraries and Rust sources. It contains no text.
+
+This project is not affiliated with Qwen, RadixArk, myllmbox, the vLLM project, sparkDash or sfxnz.

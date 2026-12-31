@@ -1,0 +1,161 @@
+{
+ "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE.",
+ "target": "vllm/models/qwen4_exp/nvidia/ops/qsa_nvfp4.py",
+ "steps": [
+  [
+   361,
+   361,
+   [
+    "# GX-Q512. One program per decode row. Full groups precede the causal tail.\n",
+    [
+     "base",
+     21
+    ],
+    "def _gx_last(a,b):\n",
+    "    return tl.maximum(a,b)\n",
+    [
+     "base",
+     556
+    ],
+    [
+     "base",
+     21
+    ],
+    "def _gx_next(a,b):\n",
+    "    return tl.minimum(a,b)\n",
+    [
+     "base",
+     556
+    ],
+    [
+     "base",
+     21
+    ],
+    "def _gx512(Bids, Pos, Dest, Mode, BS, PS, DS):\n",
+    "    row=tl.program_id(0)\n",
+    "    k=tl.arange(0,512)\n",
+    "    n=tl.maximum(tl.load(Pos+row*PS).to(tl.int32)+1,0)\n",
+    "    size=tl.minimum(n//4,512)\n",
+    "    ids=tl.load(Bids+row*BS+k,mask=k<size,other=2147483647).to(tl.int32)\n",
+    "    enable=tl.load(Mode)\n",
+    "    if (enable!=0)&(size>1):\n",
+    "        # Preserve multiplicities. Ignore garbage beyond the completed groups.\n",
+    "        prev=tl.load(Bids+row*BS+k-1,mask=(k>0)&(k<size),other=-1).to(tl.int32)\n",
+    "        if tl.max(((k<size)&(prev>ids)).to(tl.int32),0)!=0:\n",
+    "            ids=tl.sort(ids)\n",
+    "    base=tl.where(k<size,ids,0)\n",
+    "    # Negative padded entries, including a malformed active entry, never address KV.\n",
+    "    sub=tl.arange(0,4)\n",
+    "    vals=tl.reshape(base[:,None]*4+sub[None,:],(2048,))\n",
+    "    if (enable!=0)&(size>1):\n",
+    "        # A repeated block contributes 000..111..222..333.. after sorting\n",
+    "        # individual positions. Keep every copy, including when already adjacent.\n",
+    "        prev_sorted=tl.gather(ids,tl.maximum(k-1,0),axis=0)\n",
+    "        same=(k<size)&(k>0)&(ids==prev_sorted)\n",
+    "        if tl.max(same.to(tl.int32),0)!=0:\n",
+    "            nxt=tl.gather(ids,tl.minimum(k+1,511),axis=0)\n",
+    "            lo=tl.associative_scan(tl.where(same,0,k),0,_gx_last)\n",
+    "            hi=tl.associative_scan(tl.where((k+1<size)&(ids==nxt),511,k),0,_gx_next,reverse=True)\n",
+    "            span=tl.maximum(1,hi-lo+1)\n",
+    "            ords=(4*(k-lo)[:,None]+sub[None,:])//span[:,None]\n",
+    "            vals=tl.reshape(base[:,None]*4+ords,(2048,))\n",
+    "    i=tl.arange(0,2048)\n",
+    "    ext=size*4\n",
+    "    rem=n%4\n",
+    "    total=ext+rem\n",
+    "    y=tl.where(i<ext,tl.maximum(vals,-1),tl.where(i<total,n-rem+i-ext,-1))\n",
+    "    p=Dest+row*DS\n",
+    "    tl.store(p+i,y)\n",
+    "    last=tl.arange(0,4)\n",
+    "    tail=tl.where((size==512)&(last<rem),n-rem+last,-1)\n",
+    "    tl.store(p+2048+last,tl.where(last==3,total,tail))\n",
+    [
+     "base",
+     556
+    ],
+    "def _gx_expand(block_ids,positions,dest,mode,warps=4):\n",
+    "    _gx512[(block_ids.shape[0],)](block_ids,positions,dest,mode,block_ids.stride(0),positions.stride(0),dest.stride(0),num_warps=warps)\n",
+    [
+     "base",
+     556
+    ]
+   ]
+  ],
+  [
+   384,
+   391,
+   [
+    "    from vllm import gx_watch as _gx\n",
+    "    if (not is_prefill and 0<q.shape[0]<=128 and block_ids.shape[1]==512 and compress_ratio==4\n",
+    "        and block_ids.stride(1)==1 and positions.ndim==1 and _gx.sort_device is not None):\n",
+    "        _gx_expand(block_ids,positions,logical_indices,_gx.sort_device)\n",
+    "        if not _gx.sort_seen:\n",
+    "            _gx.sort_seen=True\n",
+    "            print('[GX-Q512] fused decode active',flush=True)\n",
+    [
+     "base",
+     529
+    ],
+    [
+     "indent",
+     384,
+     "        "
+    ],
+    "            block_ids, positions, compress_ratio, logical_indices[:, :-1],\n",
+    [
+     "indent",
+     389,
+     "            "
+    ],
+    [
+     "base",
+     518
+    ]
+   ]
+  ],
+  [
+   394,
+   395,
+   [
+    "    from flashinfer.experimental.cake_qsa_nvfp4 import cake_backend as cb\n",
+    "    def run_plan(plan,dst,g):\n",
+    "        tok=cb._gx_plan.set(plan)\n",
+    [
+     "indent",
+     350,
+     "        "
+    ],
+    [
+     "indent",
+     394,
+     "            "
+    ]
+   ]
+  ],
+  [
+   402,
+   403,
+   [
+    "        dst,\n"
+   ]
+  ],
+  [
+   405,
+   406,
+   [
+    "        output_gate=g,\n"
+   ]
+  ],
+  [
+   410,
+   410,
+   [
+    "        finally:\n",
+    "            cb._gx_plan.reset(tok)\n",
+    "    gg=gate.reshape_as(q).contiguous()\n",
+    "    pin=backend==\"cake\" and not is_prefill and 0<q.shape[0]<=128\n",
+    "    run_plan(2 if pin else 0,out,gg)\n"
+   ]
+  ]
+ ]
+}

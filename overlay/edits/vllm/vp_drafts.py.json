@@ -1,0 +1,94 @@
+{
+ "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE.",
+ "target": "vllm/vp_drafts.py",
+ "steps": [
+  [
+   32,
+   32,
+   [
+    "from vllm import gx_watch as _gt\n"
+   ]
+  ],
+  [
+   128,
+   128,
+   [
+    "    gt_flags, gt_scale, gt_tail, gt_from, kp_copy, policy_control, lx_role, lx_control,\n"
+   ]
+  ],
+  [
+   148,
+   148,
+   [
+    "    is_ko=tl.load(gt_flags+slot*8)==1\n",
+    "    # Keep copy selection, code and non-eight widths unchanged.\n",
+    "    role=tl.load(lx_role+slot)\n",
+    "    lang=(tl.num_programs(0)==8)&((role==0)|(role==1))\n",
+    "    cut_base=tl.where(role==0,2,6)\n",
+    "    lex_first=tl.where(lang,tl.load(lx_control+cut_base),1.)\n",
+    "    lex_later=tl.where(lang,tl.load(lx_control+cut_base+1),1.)\n",
+    "    gt_scale=tl.where(tau<0.2,1.0,tl.where(tau>0.35,1.0+(gt_scale-1.0)*0.5,gt_scale))\n",
+    "    gt_tail=tl.where(tau<0.2,1.0,tl.where(tau>0.35,1.0+(gt_tail-1.0)*0.5,gt_tail))\n",
+    "    local_tau=tl.where(is_ko,tau*gt_scale,tau)\n",
+    "    tail_tau=tl.where(is_ko,local_tau*gt_tail,local_tau)\n"
+   ]
+  ],
+  [
+   186,
+   187,
+   [
+    "            copy_rows += (copy_alive >= local_tau).to(tl.int32)  # copy_alive never grows\n"
+   ]
+  ],
+  [
+   188,
+   188,
+   [
+    "    tl.store(kp_copy+slot,copy.to(tl.int32))\n"
+   ]
+  ],
+  [
+   208,
+   209,
+   [
+    "            cut_i=tl.where(i>=gt_from,tail_tau,local_tau)\n",
+    "            # Do not sacrifice the existing tail. Only the very first Korean proposal is repriced.\n",
+    "            early_ratio=tl.load(policy_control+3)\n",
+    "            answer=tl.load(gt_flags+slot*8+2)!=0\n",
+    "            scale=tl.where(answer,tl.load(policy_control+6),tl.load(policy_control+5))\n",
+    "            cut_i=tl.where(is_ko & (tau>=0.20),cut_i*scale,cut_i)\n",
+    "            cut_i=tl.where(is_ko & (i==0) & (tau>=0.20),cut_i*early_ratio,cut_i)\n",
+    "            # Confidence changes proposal length only. Preserve verifier, biases and low-width cutoff.\n",
+    "            gain=tl.load(policy_control+7)\n",
+    "            discount=tl.maximum(-0.28,tl.minimum(0.32,here-0.61))\n",
+    "            cut_i=tl.where(is_ko & (tau>=0.20) & (gain!=0.),cut_i*(1.-discount*gain),cut_i)\n",
+    "            cut_i=cut_i*tl.where(i==0,lex_first,lex_later)\n",
+    "            kept = kept & (before * here >= cut_i).to(tl.int32)\n"
+   ]
+  ],
+  [
+   256,
+   256,
+   [
+    "            _gt.live(cfg)\n",
+    "            if \"draft_scale\" in cfg:\n",
+    "                from vllm.gx10_proposal import adjust\n",
+    "                adjust(float(cfg[\"draft_scale\"]))\n"
+   ]
+  ],
+  [
+   257,
+   257,
+   [
+    "            print(\"[GX-copy] copy_min %s cut_tau %s scale %s tail %s from %s\" % (self.copy_min,cfg.get(\"cut_tau\"),cfg.get(\"draft_scale\"),cfg.get(\"tail_tau\",1.0),cfg.get(\"tail_from\",2)),flush=True)\n"
+   ]
+  ],
+  [
+   307,
+   308,
+   [
+    "        temperature, vocab_size, tau, _gt.flags, float(_gt.cfg.get(\"ko_tau\",1.0)), float(_gt.cfg.get(\"tail_tau\",1.0)), int(_gt.cfg.get(\"tail_from\",2)), _gt.kp_copy, _gt.kb_config, _gt.lx_role, _gt.lx_control, COPY=copy_fit, PATH=path_fit, CUT=cut_fit, DRAWN=drawn_fit, MARGIN=margin,\n"
+   ]
+  ]
+ ]
+}

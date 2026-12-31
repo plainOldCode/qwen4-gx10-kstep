@@ -1,0 +1,23 @@
+{
+ "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE.",
+ "target": "humming/include/humming/kernel/humming.cuh",
+ "steps": [
+  [
+   83,
+   83,
+   [
+    "  // The indexed, fused W13 reads the padded shape and routing map in its scheduler.\n",
+    "  // Acquire their producer before the constructor. Keep the dependent signal at its old site.\n",
+    "  constexpr bool kAcquireW13 = Ctx::kIsIndexedGemm && Ctx::kFuseSwiglu;\n",
+    "  if constexpr (kUsePdl && kAcquireW13) griddepcontrol_wait();\n"
+   ]
+  ],
+  [
+   123,
+   124,
+   [
+    "        if constexpr (!kAcquireW13) griddepcontrol_wait();\n"
+   ]
+  ]
+ ]
+}

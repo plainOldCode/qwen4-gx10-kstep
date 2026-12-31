@@ -1,0 +1,60 @@
+{
+ "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE.",
+ "target": "vllm/v1/worker/gpu/model_states/mamba_hybrid.py",
+ "steps": [
+  [
+   0,
+   0,
+   [
+    [
+     "diff",
+     3
+    ],
+    [
+     "diff",
+     4
+    ]
+   ]
+  ],
+  [
+   133,
+   133,
+   [
+    [
+     "diff",
+     6
+    ],
+    [
+     "diff",
+     7
+    ],
+    [
+     "diff",
+     8
+    ],
+    [
+     "diff",
+     9
+    ],
+    [
+     "diff",
+     10
+    ]
+   ]
+  ],
+  [
+   363,
+   364,
+   [
+    [
+     "diff",
+     13
+    ],
+    [
+     "diff",
+     14
+    ]
+   ]
+  ]
+ ]
+}

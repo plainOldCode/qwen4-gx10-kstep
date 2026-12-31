@@ -1,0 +1,125 @@
+{
+ "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE.",
+ "target": "vllm/v1/worker/gpu/sample/sampler.py",
+ "steps": [
+  [
+   0,
+   0,
+   [
+    [
+     "diff",
+     3
+    ]
+   ]
+  ],
+  [
+   7,
+   7,
+   [
+    "from vllm import gx_watch as _gt\n"
+   ]
+  ],
+  [
+   39,
+   39,
+   [
+    [
+     "diff",
+     5
+    ]
+   ]
+  ],
+  [
+   42,
+   42,
+   [
+    [
+     "diff",
+     7
+    ],
+    [
+     "diff",
+     8
+    ]
+   ]
+  ],
+  [
+   61,
+   61,
+   [
+    "        _gt.init(max_num_reqs,device)\n"
+   ]
+  ],
+  [
+   88,
+   88,
+   [
+    "        # Single-token budget end for a greedy, unmodified TP2 text request.\n",
+    "        # All other samplers keep the ordinary vLLM path.\n",
+    "        _rc = vllm_config.reasoning_config\n",
+    "        self.gx_budget_supported = bool(\n",
+    "            self.thinking_budget_state.enabled and\n",
+    "            list(_rc.reasoning_start_token_ids or []) == [248068] and\n",
+    "            list(_rc.natural_reasoning_end_token_ids or []) == [248069] and\n",
+    "            list(_rc.reasoning_end_token_ids or []) == [248069])\n",
+    "        print(\"[GX-budget] single marker\", self.gx_budget_supported, flush=True)\n",
+    [
+     "diff",
+     10
+    ]
+   ]
+  ],
+  [
+   99,
+   99,
+   [
+    "        _gt.add(req_idx,sampling_params)\n"
+   ]
+  ],
+  [
+   100,
+   102,
+   [
+    [
+     "diff",
+     14
+    ],
+    "        use_gx = (processed and self.gx_budget_supported\n",
+    "                  and sampling_params.temperature == 0.0\n",
+    "                  and (sampling_params.extra_args or {}).get(\"gx_compact_budget\",0)==1)\n",
+    "        other_proc = False\n"
+   ]
+  ],
+  [
+   103,
+   104,
+   [
+    "            other_proc |= processor.add_request(req_idx, sampling_params)\n",
+    "        processed |= other_proc\n",
+    "        self.vp_plain[req_idx] = COMPACT.plain(sampling_params, other_proc if use_gx else processed)\n",
+    [
+     "diff",
+     19
+    ]
+   ]
+  ],
+  [
+   237,
+   239,
+   [
+    [
+     "diff",
+     23
+    ],
+    [
+     "diff",
+     24
+    ],
+    [
+     "diff",
+     25
+    ]
+   ]
+  ]
+ ]
+}

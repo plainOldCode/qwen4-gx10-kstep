@@ -1,0 +1,293 @@
+{
+ "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE.",
+ "target": "vllm/v1/worker/gpu/spec_decode/dflash2/speculator.py",
+ "steps": [
+  [
+   3,
+   3,
+   [
+    [
+     "diff",
+     3
+    ]
+   ]
+  ],
+  [
+   17,
+   17,
+   [
+    [
+     "diff",
+     5
+    ],
+    [
+     "diff",
+     6
+    ],
+    [
+     "diff",
+     7
+    ],
+    [
+     "diff",
+     8
+    ],
+    [
+     "diff",
+     9
+    ],
+    [
+     "diff",
+     10
+    ],
+    [
+     "diff",
+     11
+    ]
+   ]
+  ],
+  [
+   21,
+   21,
+   [
+    [
+     "diff",
+     13
+    ]
+   ]
+  ],
+  [
+   28,
+   28,
+   [
+    [
+     "diff",
+     15
+    ]
+   ]
+  ],
+  [
+   31,
+   31,
+   [
+    [
+     "diff",
+     17
+    ],
+    [
+     "diff",
+     18
+    ]
+   ]
+  ],
+  [
+   51,
+   51,
+   [
+    [
+     "diff",
+     20
+    ],
+    [
+     "diff",
+     21
+    ],
+    [
+     "diff",
+     22
+    ],
+    [
+     "diff",
+     23
+    ],
+    [
+     "diff",
+     24
+    ],
+    [
+     "diff",
+     25
+    ],
+    [
+     "diff",
+     26
+    ],
+    [
+     "diff",
+     27
+    ],
+    [
+     "diff",
+     28
+    ],
+    [
+     "diff",
+     29
+    ],
+    [
+     "diff",
+     30
+    ],
+    [
+     "diff",
+     31
+    ],
+    [
+     "diff",
+     32
+    ],
+    [
+     "diff",
+     33
+    ],
+    [
+     "diff",
+     34
+    ],
+    [
+     "diff",
+     35
+    ]
+   ]
+  ],
+  [
+   125,
+   125,
+   [
+    [
+     "diff",
+     37
+    ]
+   ]
+  ],
+  [
+   133,
+   133,
+   [
+    [
+     "diff",
+     39
+    ]
+   ]
+  ],
+  [
+   148,
+   148,
+   [
+    [
+     "diff",
+     41
+    ]
+   ]
+  ],
+  [
+   155,
+   155,
+   [
+    [
+     "diff",
+     43
+    ]
+   ]
+  ],
+  [
+   158,
+   158,
+   [
+    [
+     "diff",
+     45
+    ],
+    [
+     "diff",
+     46
+    ]
+   ]
+  ],
+  [
+   206,
+   206,
+   [
+    [
+     "diff",
+     48
+    ],
+    [
+     "diff",
+     49
+    ],
+    [
+     "diff",
+     50
+    ],
+    [
+     "diff",
+     51
+    ]
+   ]
+  ],
+  [
+   230,
+   230,
+   [
+    [
+     "diff",
+     53
+    ]
+   ]
+  ],
+  [
+   233,
+   233,
+   [
+    [
+     "diff",
+     55
+    ]
+   ]
+  ],
+  [
+   255,
+   258,
+   [
+    "        if num_reqs == 8:\n",
+    "            candidate_ids, unary_logits, raw, raw_scores, order = self.model.compute_candidates(\n",
+    "                hidden_states.flatten(0, 1),ks_pool=True)\n",
+    "        else:\n",
+    [
+     "indent",
+     255,
+     "            "
+    ],
+    "                hidden_states.flatten(0, 1))\n"
+   ]
+  ],
+  [
+   261,
+   264,
+   [
+    [
+     "diff",
+     60
+    ],
+    "        from vllm import gx_watch as _gx\n",
+    "        _gx.refine_proposals(candidate_ids,self._unary,self.sample_idx_mapping,\n",
+    "            self.input_buffers.input_ids[:num_reqs*self.num_query_per_req:self.num_query_per_req])\n",
+    "        _gx.kb_supply(candidate_ids,self._unary,self.sample_idx_mapping,\n",
+    "            self.input_buffers.input_ids[:num_reqs*self.num_query_per_req:self.num_query_per_req],\n",
+    "            hidden_states,self.model._gx10_bf16,self.model._gx10_gain)\n",
+    "        if num_reqs == 8:\n",
+    "            sel = self.model.model.candidate_selector\n",
+    "            anchors = self.input_buffers.input_ids[:num_reqs*self.num_query_per_req:self.num_query_per_req]\n",
+    "            projected = sel.hidden_projection(hidden_states).contiguous()\n",
+    "            _gx.ks_expand(candidate_ids,self._unary,raw,raw_scores,order,sel,projected,anchors,self.sample_idx_mapping)\n",
+    "            scores = torch.ops.vllm.dflash2_score_edges(sel.predecessor_codebook,\n",
+    "                  sel.successor_codebook,candidate_ids,self._unary,projected,anchors)\n",
+    "        else:\n",
+    "            scores = self._score_candidates(candidate_ids, self._unary, hidden_states)\n",
+    "        _gx.kf_first(scores,self._unary,candidate_ids,self.sample_idx_mapping,\n",
+    "            self.input_buffers.input_ids[:num_reqs*self.num_query_per_req:self.num_query_per_req])\n"
+   ]
+  ]
+ ]
+}

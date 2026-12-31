@@ -1,0 +1,47 @@
+{
+ "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE.",
+ "target": "vllm/model_executor/models/qwen3_dflash2.py",
+ "steps": [
+  [
+   0,
+   0,
+   [
+    [
+     "diff",
+     3
+    ],
+    [
+     "diff",
+     4
+    ]
+   ]
+  ],
+  [
+   575,
+   577,
+   [
+    "        self, hidden_states: torch.Tensor, ks_pool: bool=False\n",
+    "    ) -> tuple[torch.Tensor, ...]:\n",
+    [
+     "diff",
+     6
+    ],
+    [
+     "diff",
+     7
+    ],
+    [
+     "diff",
+     8
+    ],
+    "                hot, hidden_states, 32\n",
+    [
+     "diff",
+     10
+    ],
+    "            from vllm.gx10_proposal import rerank\n",
+    "            return rerank(self, hidden_states, ids, ks_pool)\n"
+   ]
+  ]
+ ]
+}

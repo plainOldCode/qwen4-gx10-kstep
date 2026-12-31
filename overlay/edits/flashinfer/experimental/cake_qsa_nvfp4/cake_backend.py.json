@@ -1,0 +1,52 @@
+{
+ "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE.",
+ "target": "flashinfer/experimental/cake_qsa_nvfp4/cake_backend.py",
+ "steps": [
+  [
+   877,
+   877,
+   [
+    "from contextvars import ContextVar\n",
+    "_gx_plan=ContextVar('qsa_split_control',default=0)\n"
+   ]
+  ],
+  [
+   885,
+   885,
+   [
+    "    gx: int = 0,\n"
+   ]
+  ],
+  [
+   894,
+   894,
+   [
+    "    # gx 0 = unmodified, 1 = stock split count without cooperative fusion, 2 = 8-row arithmetic.\n",
+    "    if gx==2 and not walk:\n",
+    "        splits=plain_splits(8,num_kv_heads,tiles,sm_count,arch)\n"
+   ]
+  ],
+  [
+   895,
+   895,
+   [
+    "    if gx==1:\n",
+    "        form=\"split\"\n"
+   ]
+  ],
+  [
+   1134,
+   1134,
+   [
+    "    gx = _gx_plan.get() if workspace_buffer is None and 0<num_rows<=128 else 0\n"
+   ]
+  ],
+  [
+   1135,
+   1136,
+   [
+    "        num_rows, num_kv_heads, num_qo_heads, tiles, device_index, capturing, gx\n"
+   ]
+  ]
+ ]
+}

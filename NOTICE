@@ -1,0 +1,23 @@
+Qwen4 GX10 KStep
+Copyright 2026 KStep GX10 contributors
+Original code and documentation are offered under the Apache License, Version 2.0.
+
+This project includes original changes for tensor parallel serving, speculative
+decoding, tool processing and verification. It targets a separately obtained
+runtime. Copyright and license terms for upstream works remain with their
+respective holders.
+
+Adaptations and changes from the Alssndr0 Spark vLLM work are identified
+in overlay/manifest.json and the individual edit plans. See the upstream
+attribution in licenses/Alssndr0-NOTICE, pinned at
+44dfead5961608b434cd9916aa183d81d35cdf1a. In that file, first-person
+references and paths belong to the upstream project.
+
+The vLLM, Humming and FlashInfer projects and their contributors own their
+respective code. The LangFix v4 integration adapts the work of yi-sudo for
+the target head. Preserve original notices in local source and build products.
+The sfxnz disk cache port has a file-level MIT notice. The evaluation tool
+and its prompt material are credited to SeraphimSerapis. See licenses/
+for both MIT permission texts and THIRD_PARTY.md for scope and provenance.
+
+No endorsement by upstream authors or hardware vendors is implied.

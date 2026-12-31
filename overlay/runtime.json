@@ -1,0 +1,185 @@
+{
+ "base": "/usr/local/lib/python3.14/dist-packages",
+ "files": [
+  {
+   "file": "humming/config/config.py",
+   "sha": "b8bc00d9b517bb1e08802ffe665620e957bfce15495b2a2e7673685db2cd0c91"
+  },
+  {
+   "file": "humming/include/humming/epilogue/gmem_writer.cuh",
+   "sha": "bdbe079c760a3552c0127dd08aaa640357569cb7378590db2ef5d5b8d8f5f44c"
+  },
+  {
+   "file": "mbx_sched.py",
+   "sha": "30894f06b0aa8e7f8c00c53dca5c3cbebc91b23d14cdc36489b860791cb295b0"
+  },
+  {
+   "file": "mbx_sidecar.py",
+   "sha": "ba0d9d1be6618f2bc0e1b99fe91a27f865961590b47b0ac000b29c35bc0b05b5"
+  },
+  {
+   "file": "vllm/campaign_hc_chain.py",
+   "sha": "c0e6cc47a06448c508e7cab04651a0d5b1f203393479e2a7bf0fb4ae939203ac"
+  },
+  {
+   "file": "vllm/campaign_pf.py",
+   "sha": "cc702f8cb95a4b75490ee053e06ce1dbe0eaa9fcac2804f411afcba59fc055c1"
+  },
+  {
+   "file": "vllm/campaign_vp_hot.py",
+   "sha": "69d9df5115a2911bc3c1a2b3010305ba860aec86b787a3da6ec0a98732fe509a"
+  },
+  {
+   "file": "vllm/campaign_vp_w8.py",
+   "sha": "74210fb1e30b94ad559d6c8af6835465adb8d87c55232bae687ac0a92fdc77e3"
+  },
+  {
+   "file": "vllm/campaign_w8_gemv.py",
+   "sha": "995f2e48be90f5fda1dc25880f536dfca0bc0a799b079fc86bb41df42b791ef4"
+  },
+  {
+   "file": "vllm/gx10_langfix.py",
+   "sha": "d2a64a7c92adddd43d573e3e424e9e732939c752164ef57bcf545032734ef44a"
+  },
+  {
+   "file": "vllm/gx10_proposal.py",
+   "sha": "6da3880ab3b4e4a502171144bb2717bdcebf67708a4da1c56bd7e5d4b65181ea"
+  },
+  {
+   "file": "vllm/gx_rank_guard.py",
+   "sha": "9ef77edfbbfd2324c28e9516f39859cf087f6bc11bf49a5203db6e2500b89e2e"
+  },
+  {
+   "file": "vllm/gx_tp2.py",
+   "sha": "87a8d083625b38c0c8f6226c499a6cab3b3dfbe019b354ec170024ede93c5932"
+  },
+  {
+   "file": "vllm/model_executor/layers/fused_moe/runner/moe_runner.py",
+   "sha": "18400dd26bc3cf34aa77e80899c1cfaca520d82dbc4ead9814bb6b298c0831d1"
+  },
+  {
+   "file": "vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py",
+   "sha": "6e8e7284eaec71949cbc86902f7d81ecf5428a1e84aa14215b221429c8338861"
+  },
+  {
+   "file": "vllm/model_executor/layers/mamba/gdn/recoverssm_gdn.py",
+   "sha": "6509bc442f9a477bfc5167d7e1099d3616e43fa0b34ecfe18b5f08fc6f08e3cd"
+  },
+  {
+   "file": "vllm/model_executor/models/qwen3_dflash2.py",
+   "sha": "6538e5b1cda9a24bce6500d66f84777772ddbf4201fc3f474e3f3f621fbb0b7b"
+  },
+  {
+   "file": "vllm/models/qwen4_exp/nvidia/hyperconnection.py",
+   "sha": "4d580d936cac515b21ea402c30a4d62e37584c425469704adbfe582b2d1ca41e"
+  },
+  {
+   "file": "vllm/models/qwen4_exp/nvidia/model.py",
+   "sha": "a46e27ef770f553f37f5165ef2c2404bb20dc56a9f0c7c212589ab30654292ea"
+  },
+  {
+   "file": "vllm/v1/attention/backends/gdn_recoverssm.py",
+   "sha": "9770cb99ca80f8f7e00cedbdaf046b186d6e68b1036ecde19ffe47ead1f9030d"
+  },
+  {
+   "file": "vllm/v1/attention/backends/ple_recoverssm.py",
+   "sha": "b4ee3eb4f1d6c6b9bdf5ba0b055601a971cc2a5212ebf1106b56146405832136"
+  },
+  {
+   "file": "vllm/v1/attention/ops/triton_unified_attention.py",
+   "sha": "bf3a90dd169b0358c8a908bd5c2220defdc51090370c372e0178d3953c7df5a6"
+  },
+  {
+   "file": "vllm/v1/core/sched/scheduler.py",
+   "sha": "fa9b32a8981949c5860b03ace6fd7b4f1d670dbd557c4af41dc3a5e635637a04"
+  },
+  {
+   "file": "vllm/v1/core/single_type_kv_cache_manager.py",
+   "sha": "73522379671b08201b076a166c58b325a160628c02f7520efa31a1ea45370eee"
+  },
+  {
+   "file": "vllm/v1/worker/gpu/model_runner.py",
+   "sha": "ca28919f395dc3fe0f4157bb5f06e406b61f0f639933482a9814f03a5df3157d"
+  },
+  {
+   "file": "vllm/v1/worker/gpu/model_states/mamba_hybrid.py",
+   "sha": "b656d4f2cafc7704929556f23d8ce69f3c61284715b6de9a0c13ac42c85cfb1d"
+  },
+  {
+   "file": "vllm/v1/worker/gpu/model_states/recoverssm.py",
+   "sha": "386dc0cb522b6f22501f14a5e58d612585b344c6da2d35bdb87caf3b8057b2f1"
+  },
+  {
+   "file": "vllm/v1/worker/gpu/sample/sampler.py",
+   "sha": "6776a0be1f5dc2ccf628b082c81cc4356ca5a63fd32113519e75f391b5cb37e6"
+  },
+  {
+   "file": "vllm/v1/worker/gpu/spec_decode/dflash/utils.py",
+   "sha": "8ee498f5575a73d1eff38d7e86ad7b5d103b7277aebb9ad85e265afcf4819557"
+  },
+  {
+   "file": "vllm/v1/worker/gpu/spec_decode/dflash2/speculator.py",
+   "sha": "73aa71e579d9ac0bd4161534c34c3efc88133996ef67bf823f9ad93e216985c3"
+  },
+  {
+   "file": "vllm/v1/worker/gpu/spec_decode/rejection_sampler.py",
+   "sha": "52f4dd5d9f31105c6415b32e2112aa7c9a7106c46cd136336aaf0bbacb92ca64"
+  },
+  {
+   "file": "vllm/v1/worker/gpu/spec_decode/rejection_sampler_utils.py",
+   "sha": "3fd2fbd4a86f5598e662ae0cc283793f492a6db6b2a283b746f9781423e67e6e"
+  },
+  {
+   "file": "vllm/v1/worker/gpu/spec_decode/speculator.py",
+   "sha": "45845d4e0cec25254c8316b9b85a1f3617531598d8053d19e39bb7ccf5985a51"
+  },
+  {
+   "file": "vllm/vp_bcfree.py",
+   "sha": "e2dbcab8393c046b59954417a0a85c677b84b648a20b17cb9a29f9c6a5edb4c7"
+  },
+  {
+   "file": "vllm/vp_compact.py",
+   "sha": "8e6940465d7e86af768b4da1f5919b0e9de886c069bbe5504a3e998651c30839"
+  },
+  {
+   "file": "vllm/vp_cutedsl_cache.py",
+   "sha": "608b60562392cdef417e8a22c3a071d661f6fde9e25411f315e852deeb70fc5f"
+  },
+  {
+   "file": "vllm/vp_drafts.py",
+   "sha": "c937cc0a1b884f093b8875b7e5947283bd938ebcf84b033afcc4339a1c45c542"
+  },
+  {
+   "file": "vllm/vp_prefill.py",
+   "sha": "d5e84fd46484fdfbbf01380d9e05c23ac2bb7bf17a7408a3c796ed324d1daabf"
+  },
+  {
+   "file": "vllm/vp_rr.py",
+   "sha": "87df93c76f3ad929660eb57915a3bd513ac290372c7ef83cc64a0d08839cc6fc"
+  },
+  {
+   "file": "vllm/vp_weights.py",
+   "sha": "105e529d900154bfb904616143abda97efae7b75096b82ec99157be86c92b511"
+  },
+  {
+   "file": "vllm/gx_watch.py",
+   "sha": "d7c2129fb17295763a4073ab18e3ee35a8f220bb0ce3f5f568646f8110519752"
+  },
+  {
+   "file": "vllm/models/qwen4_exp/nvidia/ops/qsa_nvfp4.py",
+   "sha": "019b2753cbfb1771b7b07f53263768285b82aede47e326e181b9825c8a5b2bd0"
+  },
+  {
+   "file": "flashinfer/experimental/cake_qsa_nvfp4/cake_backend.py",
+   "sha": "a729df60402c69f5ac9ebee189afcb4c4208c261de00408d9303beebc8a7fb88"
+  },
+  {
+   "file": "humming/include/humming/kernel/humming.cuh",
+   "sha": "0b895034191d0dfa5d7cfc3adf290ee4952403bf0b687e8036576626fb3d0a49"
+  },
+  {
+   "file": "vllm/v1/worker/gpu/cudagraph_utils.py",
+   "sha": "7917fff0a61f633a40fc79ce20f4a4a193896a6441e04be861f48b228e0d23a5"
+  }
+ ]
+}

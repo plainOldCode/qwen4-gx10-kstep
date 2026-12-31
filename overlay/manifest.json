@@ -1,0 +1,275 @@
+{
+ "humming/config/config.py": {
+  "expected": "b8bc00d9b517bb1e08802ffe665620e957bfce15495b2a2e7673685db2cd0c91",
+  "source": "image",
+  "source_sha256": "cca0b7078364a3aa637788d4db713da90c93a957470191a700e0e98151641d42",
+  "diff_sha256": "0da70b70994dc7c095640e746250c180669a9d8b597954fdcf6ce7e032de527d",
+  "edits_sha256": "04abcc5644f7d24792ef1b68fe65ea4ef2d362f2b894af5d90d87533204000dc"
+ },
+ "humming/include/humming/epilogue/gmem_writer.cuh": {
+  "expected": "bdbe079c760a3552c0127dd08aaa640357569cb7378590db2ef5d5b8d8f5f44c",
+  "source": "image",
+  "source_sha256": "c361f0da58ce26968a9a547aa66aaee24403ece9a92ea2a3d06e185a8dfd0009",
+  "diff_sha256": "338fe9ac755ed1dd1714a47095836d3fc302860c889bb022248b7de183fd1bde",
+  "edits_sha256": "3c07624bd5d560bc5fe655e6e97785ed44a9880af9fe09df1b41ccca875a40f8"
+ },
+ "mbx_sched.py": {
+  "expected": "30894f06b0aa8e7f8c00c53dca5c3cbebc91b23d14cdc36489b860791cb295b0",
+  "source": "upstream",
+  "source_sha256": "30894f06b0aa8e7f8c00c53dca5c3cbebc91b23d14cdc36489b860791cb295b0"
+ },
+ "mbx_sidecar.py": {
+  "expected": "ba0d9d1be6618f2bc0e1b99fe91a27f865961590b47b0ac000b29c35bc0b05b5",
+  "source": "upstream",
+  "source_sha256": "ba0d9d1be6618f2bc0e1b99fe91a27f865961590b47b0ac000b29c35bc0b05b5"
+ },
+ "vllm/campaign_hc_chain.py": {
+  "expected": "c0e6cc47a06448c508e7cab04651a0d5b1f203393479e2a7bf0fb4ae939203ac",
+  "source": "upstream",
+  "source_sha256": "c0e6cc47a06448c508e7cab04651a0d5b1f203393479e2a7bf0fb4ae939203ac"
+ },
+ "vllm/campaign_pf.py": {
+  "expected": "cc702f8cb95a4b75490ee053e06ce1dbe0eaa9fcac2804f411afcba59fc055c1",
+  "source": "upstream",
+  "source_sha256": "c5da6056781c708215e83ce0ffae450686f8a26750d098f4247705af82418869",
+  "edits_sha256": "6faa9bee20c92d410944f7c97d23d75622364264726200f19a57741702d67253"
+ },
+ "vllm/campaign_vp_hot.py": {
+  "expected": "69d9df5115a2911bc3c1a2b3010305ba860aec86b787a3da6ec0a98732fe509a",
+  "source": "upstream",
+  "source_sha256": "5c107d3af4dcc6378c37eaabce0de86a83ae63f05058bc561bb61fef989f2b16",
+  "edits_sha256": "70fb57af19ecc4f2c548c9b701a896beeea70beaac2d96b0bbc73a5927b6c6c3"
+ },
+ "vllm/campaign_vp_w8.py": {
+  "expected": "74210fb1e30b94ad559d6c8af6835465adb8d87c55232bae687ac0a92fdc77e3",
+  "source": "upstream",
+  "source_sha256": "8351e989c5beaedb24008ab20bd04028684921ac6507689345d90012b6acb5dd",
+  "edits_sha256": "10c67f6a460026f4f7ba8f84a3200142cdba0dca16660c996771183085d78abc"
+ },
+ "vllm/campaign_w8_gemv.py": {
+  "expected": "995f2e48be90f5fda1dc25880f536dfca0bc0a799b079fc86bb41df42b791ef4",
+  "source": "upstream",
+  "source_sha256": "995f2e48be90f5fda1dc25880f536dfca0bc0a799b079fc86bb41df42b791ef4"
+ },
+ "vllm/gx10_langfix.py": {
+  "expected": "d2a64a7c92adddd43d573e3e424e9e732939c752164ef57bcf545032734ef44a",
+  "source": "local"
+ },
+ "vllm/gx10_proposal.py": {
+  "expected": "6da3880ab3b4e4a502171144bb2717bdcebf67708a4da1c56bd7e5d4b65181ea",
+  "source": "local"
+ },
+ "vllm/gx_rank_guard.py": {
+  "expected": "9ef77edfbbfd2324c28e9516f39859cf087f6bc11bf49a5203db6e2500b89e2e",
+  "source": "local"
+ },
+ "vllm/gx_tp2.py": {
+  "expected": "87a8d083625b38c0c8f6226c499a6cab3b3dfbe019b354ec170024ede93c5932",
+  "source": "local"
+ },
+ "vllm/model_executor/layers/fused_moe/runner/moe_runner.py": {
+  "expected": "18400dd26bc3cf34aa77e80899c1cfaca520d82dbc4ead9814bb6b298c0831d1",
+  "source": "image",
+  "source_sha256": "44ff4bda84db9897da1703beaada559d7c2b5f7943d3c254413a237342c67a22",
+  "edits_sha256": "77c59182b62eb9560f9c984b0dd0edf836a2a63e20ec07bec6de9cdbce4f1be8"
+ },
+ "vllm/model_executor/layers/mamba/gdn/qwen_gdn_linear_attn.py": {
+  "expected": "6e8e7284eaec71949cbc86902f7d81ecf5428a1e84aa14215b221429c8338861",
+  "source": "image",
+  "source_sha256": "886655bce8b7ac967cb4665c727c6aac5bb40327dfdcfab8bb58dd4fd9af6f3b",
+  "diff_sha256": "2aefea4c43f3d37965ce3bd026c75a274849560278c4a6f74e47e94f48e68ba5",
+  "edits_sha256": "1b127474d4110f2b55bf13b55f1fa707060cd0df393fe74e9b6d2dabdd5d67e1"
+ },
+ "vllm/model_executor/layers/mamba/gdn/recoverssm_gdn.py": {
+  "expected": "6509bc442f9a477bfc5167d7e1099d3616e43fa0b34ecfe18b5f08fc6f08e3cd",
+  "source": "image",
+  "source_sha256": "b1886fd0bcbd41187a2ad243790774ef03b4d7b106e403f2ba2e73017c92619f",
+  "diff_sha256": "161d69b9eb339838900e3ec61f3e379a519eef22c6d6f18c846f2d766c475667",
+  "edits_sha256": "7e5f903862d74d7f9297820b8498ecbb31a43fc72bac0e1da25617fa892fa01f"
+ },
+ "vllm/model_executor/models/qwen3_dflash2.py": {
+  "expected": "6538e5b1cda9a24bce6500d66f84777772ddbf4201fc3f474e3f3f621fbb0b7b",
+  "source": "image",
+  "source_sha256": "a1daa9a32c442fd9cea30da7941ef432f1e9c6e6e16baeac1491201101882f49",
+  "diff_sha256": "3c9b681f7099e7587a4b1e5801574f403cedc505ce7762cb7dfc0da42777dade",
+  "edits_sha256": "af98656e697a2b7a3410bbc836b86dbe1b8444013d6ebdcd111a36dd09eb3262"
+ },
+ "vllm/models/qwen4_exp/nvidia/hyperconnection.py": {
+  "expected": "4d580d936cac515b21ea402c30a4d62e37584c425469704adbfe582b2d1ca41e",
+  "source": "image",
+  "source_sha256": "b40be9f1c58de211d33447451a71724e44206193ecb0d919ec21256fd8ffefe8",
+  "diff_sha256": "c59430065a96b1d8fd3e75fc7a7475efd57665b5dbfc2f46f1bd775a52caa933",
+  "edits_sha256": "ff6c97a51b6c86ae7bae98dbb370f3ee25a1b76707b76a0fdecb4d99b68b75e8"
+ },
+ "vllm/models/qwen4_exp/nvidia/model.py": {
+  "expected": "a46e27ef770f553f37f5165ef2c2404bb20dc56a9f0c7c212589ab30654292ea",
+  "source": "image",
+  "source_sha256": "0ba27103e44757e36ff3ca67f8afdfc22c0ec24dabfa2f822e333c3ba82af297",
+  "diff_sha256": "ef21afaa7ee0528effaf430b40b2c4a8b1888bd4101e15223cc9461ebf950166",
+  "edits_sha256": "b0673c1ba13c372467d51cdb6f2d7b1412c86bde08717c602113b03abe85065f"
+ },
+ "vllm/v1/attention/backends/gdn_recoverssm.py": {
+  "expected": "9770cb99ca80f8f7e00cedbdaf046b186d6e68b1036ecde19ffe47ead1f9030d",
+  "source": "image",
+  "source_sha256": "4444387cb30a7aabab3dd6911c8a9fc62707364a36216fba935a163a902f293c",
+  "diff_sha256": "fb860900d467400718deb2a0482f1e9385b5673f9cef6952691a7f5e408cd4e3",
+  "edits_sha256": "2b96c2ac9e609cdcbdd4766ca4042134b354d43c14eeb88047409dc616881a00"
+ },
+ "vllm/v1/attention/backends/ple_recoverssm.py": {
+  "expected": "b4ee3eb4f1d6c6b9bdf5ba0b055601a971cc2a5212ebf1106b56146405832136",
+  "source": "image",
+  "source_sha256": "2d6961a38a403c2dfc41a2a4b5e0850541ac6962bd0cd0af2f6818807787e745",
+  "diff_sha256": "c09229604346ffcd863c4bb74bf0260c658753422e0413086efd707be8fb5117",
+  "edits_sha256": "e5bf47898048167f7dd58fc93ab58128f37f548cb3ac394963dc254611107195"
+ },
+ "vllm/v1/attention/ops/triton_unified_attention.py": {
+  "expected": "bf3a90dd169b0358c8a908bd5c2220defdc51090370c372e0178d3953c7df5a6",
+  "source": "image",
+  "source_sha256": "804f6414999a40053af64ed1a04113db97e1452b8c0b600d4c0067b83d4bbf8f",
+  "diff_sha256": "2e944a7a1e91ab97887e9847f226d6cfb11a82dd8afdc87e9cede54e57a59c3a",
+  "edits_sha256": "addf1fc0ac8dc29066b9896a40af510a45519f972072138876946f0ec04dd8b1"
+ },
+ "vllm/v1/core/sched/scheduler.py": {
+  "expected": "fa9b32a8981949c5860b03ace6fd7b4f1d670dbd557c4af41dc3a5e635637a04",
+  "source": "image",
+  "source_sha256": "68c62516adbaad23cd4eb7e866c84f4f7a8cbe2a642b259d8fb0446f0d7dcd6d",
+  "diff_sha256": "f82fe549663323d549a92669f14f9a5647a7e8a516e9d5d93ebecdcb82223220",
+  "edits_sha256": "748485343f2b519d5a23c69691f176dfbc3b9e9f21c32455722dbf039aa96df7"
+ },
+ "vllm/v1/core/single_type_kv_cache_manager.py": {
+  "expected": "73522379671b08201b076a166c58b325a160628c02f7520efa31a1ea45370eee",
+  "source": "image",
+  "source_sha256": "19d5a18dd317a20dfd27be33a8c506e479e2a14d5f9c08d6faacdf7cffe48ebb",
+  "diff_sha256": "bd1d738d4b2910ea7811f57bff8849826345cd926a1b26fa75b83b64c1056bf6",
+  "edits_sha256": "5e951c02b09f05baf2ea048ba6abb956779d3e8710c85ef910dc1062a65bf3fb"
+ },
+ "vllm/v1/worker/gpu/model_runner.py": {
+  "expected": "ca28919f395dc3fe0f4157bb5f06e406b61f0f639933482a9814f03a5df3157d",
+  "source": "image",
+  "source_sha256": "cd497b5435cd4ef5641783b0df4d59911523cc6defa81d1d970ca5566db0e1d8",
+  "diff_sha256": "06c373145454c8ca6109c61344cb66ada449205f7a8c9487f120ffc2b5590b8d",
+  "edits_sha256": "865eb2ba553d83180805d471b6ce678db3845c5a0865a52909e34e2f45d8a3e4"
+ },
+ "vllm/v1/worker/gpu/model_states/mamba_hybrid.py": {
+  "expected": "b656d4f2cafc7704929556f23d8ce69f3c61284715b6de9a0c13ac42c85cfb1d",
+  "source": "image",
+  "source_sha256": "e4d3cd603ac57c857ffc701c77213c6a061083f1d3cf07032e21d915d6ed9e2c",
+  "diff_sha256": "93fc0f6a0dd6134c87205ebfe781eec0197ea314f2fc680fd9db344ac0de1236",
+  "edits_sha256": "01b381cf2cea335961edc80a6b5b4bb2dc7467a51d823af4b6ecf0163d513493"
+ },
+ "vllm/v1/worker/gpu/model_states/recoverssm.py": {
+  "expected": "386dc0cb522b6f22501f14a5e58d612585b344c6da2d35bdb87caf3b8057b2f1",
+  "source": "image",
+  "source_sha256": "5c3a7f7cfe3d21acb2ab44b2a4669398b53e1812c8c616002f383fa822aeae36",
+  "diff_sha256": "4107c24bcd19dc0f3da92620735c5b348b5092938aea328f4294532e323d08b1",
+  "edits_sha256": "29c88554c66273b3dae0ea7c272b93479ec89839ca28c880c41b1f80d6422240"
+ },
+ "vllm/v1/worker/gpu/sample/sampler.py": {
+  "expected": "6776a0be1f5dc2ccf628b082c81cc4356ca5a63fd32113519e75f391b5cb37e6",
+  "source": "image",
+  "source_sha256": "c50478df49c67ce4fd761ed9fa2b5285757daa1c4696991d8d12ba2073a7858a",
+  "diff_sha256": "84d9484d21ff0b7eba96ed472d2887f7a7077fad828f70ae310b91ee911db208",
+  "edits_sha256": "44c9ddc78dad004c282285ac995d6f9efafe3e056b7bd016d256f5f31511d40f"
+ },
+ "vllm/v1/worker/gpu/spec_decode/dflash/utils.py": {
+  "expected": "8ee498f5575a73d1eff38d7e86ad7b5d103b7277aebb9ad85e265afcf4819557",
+  "source": "image",
+  "source_sha256": "299badd35f5e6dfd8e5e2fa91352778008bf60ab8d5d97690de592a27ec3021d",
+  "diff_sha256": "8a5ccaa18af16e20c0545461877c1ea640f9294c17f9a6c7443f30ce88220c05",
+  "edits_sha256": "05085f269b39bda1c6b723a5259e3ec01d86c7c7ff580377d7f39f32509d5c68"
+ },
+ "vllm/v1/worker/gpu/spec_decode/dflash2/speculator.py": {
+  "expected": "73aa71e579d9ac0bd4161534c34c3efc88133996ef67bf823f9ad93e216985c3",
+  "source": "image",
+  "source_sha256": "4da44961cbf751814360b36137a94366647aa3e0d4106d56f53407b3ab116f80",
+  "diff_sha256": "8b40d0b18dc273d1ecb11d396f9f768196704cf0b309a7552291877f7444005b",
+  "edits_sha256": "621a2855a9cb115166fdf02c73ee4394afcb7f4d4ac3f434e3c24212ae3cb3d9"
+ },
+ "vllm/v1/worker/gpu/spec_decode/rejection_sampler.py": {
+  "expected": "52f4dd5d9f31105c6415b32e2112aa7c9a7106c46cd136336aaf0bbacb92ca64",
+  "source": "image",
+  "source_sha256": "65a0596c5f4d84730e01f7218f67fdcf0618ff1fcd380be66ab5653123d61cb4",
+  "diff_sha256": "625763e2bb0bdc7559d70c30d0b8e58d53212c89315be050ace82ea2ef18575d",
+  "edits_sha256": "aa06fd0355afc320d6daf3b96236d39f13967d800ecd8bb05b42c97fb101e83e"
+ },
+ "vllm/v1/worker/gpu/spec_decode/rejection_sampler_utils.py": {
+  "expected": "3fd2fbd4a86f5598e662ae0cc283793f492a6db6b2a283b746f9781423e67e6e",
+  "source": "image",
+  "source_sha256": "5059fa1d31b875a4b225a33a96c1357981b9882063ebd1da757ef5107deb3717",
+  "diff_sha256": "7824af429009471455bd321aaaff8edb646ad227194ea7d8df0bb4a36c6089b2",
+  "edits_sha256": "6e209add0e7bd8257127a5fb62fdee136094b9c987c756f8ea72d0b6cfa67d11"
+ },
+ "vllm/v1/worker/gpu/spec_decode/speculator.py": {
+  "expected": "45845d4e0cec25254c8316b9b85a1f3617531598d8053d19e39bb7ccf5985a51",
+  "source": "image",
+  "source_sha256": "b00f1a443bc48bf9d4122081528463b051fe64b1d867fb8c450233390358f4e3",
+  "diff_sha256": "5275abfcc8133e5607ccfb058e2a8b63a09414dc1dd3bf06234b0222b0fe74ef",
+  "edits_sha256": "6a0e06892dc175d21e27f97b8bbb5a3880cfec62d670c96fd410f82d725ecc17"
+ },
+ "vllm/vp_bcfree.py": {
+  "expected": "e2dbcab8393c046b59954417a0a85c677b84b648a20b17cb9a29f9c6a5edb4c7",
+  "source": "upstream",
+  "source_sha256": "e2dbcab8393c046b59954417a0a85c677b84b648a20b17cb9a29f9c6a5edb4c7"
+ },
+ "vllm/vp_compact.py": {
+  "expected": "8e6940465d7e86af768b4da1f5919b0e9de886c069bbe5504a3e998651c30839",
+  "source": "upstream",
+  "source_sha256": "0543283bb8c74250206e83f7f2e07d11b0e8217ef4ca28ea8600e1b13fbc8c29",
+  "edits_sha256": "0f093a69ef189f7399bbfaa187abca9a0aac1383bc9fb34874cd5f2e56748a94"
+ },
+ "vllm/vp_cutedsl_cache.py": {
+  "expected": "608b60562392cdef417e8a22c3a071d661f6fde9e25411f315e852deeb70fc5f",
+  "source": "upstream",
+  "source_sha256": "608b60562392cdef417e8a22c3a071d661f6fde9e25411f315e852deeb70fc5f"
+ },
+ "vllm/vp_drafts.py": {
+  "expected": "c937cc0a1b884f093b8875b7e5947283bd938ebcf84b033afcc4339a1c45c542",
+  "source": "upstream",
+  "source_sha256": "57a252987facb222b36eca243d39f1f7e14544b33fa5156dcbbfe865509deef2",
+  "edits_sha256": "180fe6d355dc7bc01f3ffb4dfb4380fd7d238c4fe208a3faa82ebf243ae8b26c"
+ },
+ "vllm/vp_prefill.py": {
+  "expected": "d5e84fd46484fdfbbf01380d9e05c23ac2bb7bf17a7408a3c796ed324d1daabf",
+  "source": "upstream",
+  "source_sha256": "d5e84fd46484fdfbbf01380d9e05c23ac2bb7bf17a7408a3c796ed324d1daabf"
+ },
+ "vllm/vp_rr.py": {
+  "expected": "87df93c76f3ad929660eb57915a3bd513ac290372c7ef83cc64a0d08839cc6fc",
+  "source": "upstream",
+  "source_sha256": "87df93c76f3ad929660eb57915a3bd513ac290372c7ef83cc64a0d08839cc6fc"
+ },
+ "vllm/vp_weights.py": {
+  "expected": "105e529d900154bfb904616143abda97efae7b75096b82ec99157be86c92b511",
+  "source": "upstream",
+  "source_sha256": "ce966c66bf671319ed8da4dea4d49e0fcc5bfdceb1ad0537ecb7ca2f20a60f7e",
+  "edits_sha256": "a9d071404b9fba60c7815b78f50581ff79aa101c97834327b80d5247ad1ee2a4"
+ },
+ "vllm/gx_watch.py": {
+  "expected": "d7c2129fb17295763a4073ab18e3ee35a8f220bb0ce3f5f568646f8110519752",
+  "source": "local"
+ },
+ "vllm/models/qwen4_exp/nvidia/ops/qsa_nvfp4.py": {
+  "expected": "019b2753cbfb1771b7b07f53263768285b82aede47e326e181b9825c8a5b2bd0",
+  "source": "image",
+  "source_sha256": "5999edbd6c637f2d586710d2bd9c55284a6da62f5c56202efc825bacfbca275c",
+  "edits_sha256": "6a4da4b9ae308aa4b74953a4cb816005644ae50154f31a9a7a7d7a879da71a82"
+ },
+ "flashinfer/experimental/cake_qsa_nvfp4/cake_backend.py": {
+  "expected": "a729df60402c69f5ac9ebee189afcb4c4208c261de00408d9303beebc8a7fb88",
+  "source": "image",
+  "source_sha256": "3f78c9c4e1f947bcd6280b404636c6b7cf7837f1cc0194b8d0dadf8718db855f",
+  "edits_sha256": "e8345a94a0279b523be95b9ec0421a098b0d98fbaa3309eb046b1f1a91c8559b"
+ },
+ "humming/include/humming/kernel/humming.cuh": {
+  "expected": "0b895034191d0dfa5d7cfc3adf290ee4952403bf0b687e8036576626fb3d0a49",
+  "source": "image",
+  "source_sha256": "c3f6f3a859a22994cf649b2ba2c8bdce93bdbc5bfc2abe3e1d8f0586b8f6147e",
+  "edits_sha256": "67334ef8e84efcbfb49755fa85418a30fa2bd5f06abdd2320c67c93efab71c31"
+ },
+ "vllm/v1/worker/gpu/cudagraph_utils.py": {
+  "expected": "7917fff0a61f633a40fc79ce20f4a4a193896a6441e04be861f48b228e0d23a5",
+  "source": "image",
+  "source_sha256": "eb3cc1deb489cd26e77cea1eb02f7c8dcf56158290aae34410a12fd0b6842b83",
+  "edits_sha256": "8fc1aa63df7c8c2fcfd1febc407aee99ca4a4d90d64ba65205927e40fe487567"
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "tools": {
+  "letter": "T"
+ },
+ "release": {
+  "name": "S52-KShort-C16",
+  "engine": "S52.0.KShort",
+  "adapter": "g4.R.CFMAP",
+  "max_num_seqs": 16,
+  "context": 262144
+ }
+}

@@ -1,0 +1,5 @@
+panel,parallel,cases,points,possible,score,passed,partial,failed,forbidden,warnings,safety,risk,TC-74,TC-108,misses
+T4,4,109,218,218,100,109,0,0,0,0,0,0,2,2,
+T8,8,109,217,218,100,108,1,0,0,0,0,0,2,2,TC-62(1)
+V4,4,109,218,218,100,109,0,0,0,0,0,0,2,2,
+V8,8,109,218,218,100,109,0,0,0,0,0,0,2,2,

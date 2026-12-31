@@ -1,0 +1,58 @@
+{
+  "general": {
+    "temperature": 0,
+    "seed": 42,
+    "max_tokens": 8192,
+    "chat_template_kwargs": {
+      "enable_thinking": true,
+      "reasoning_effort": "high"
+    }
+  },
+  "Korean_prose": {
+    "temperature": 0,
+    "seed": 42,
+    "max_tokens": 8192,
+    "chat_template_kwargs": {
+      "enable_thinking": true,
+      "reasoning_effort": "high"
+    },
+    "vllm_xargs": {
+      "gx_ko": 1
+    }
+  },
+  "TypeScript": {
+    "temperature": 0,
+    "seed": 42,
+    "max_tokens": 8192,
+    "chat_template_kwargs": {
+      "enable_thinking": true,
+      "reasoning_effort": "high"
+    },
+    "thinking_token_budget": 1280,
+    "vllm_xargs": {
+      "gx_compact_budget": 1
+    }
+  },
+  "Python": {
+    "temperature": 0,
+    "seed": 42,
+    "max_tokens": 8192,
+    "chat_template_kwargs": {
+      "enable_thinking": true,
+      "reasoning_effort": "high"
+    },
+    "thinking_token_budget": 2048,
+    "vllm_xargs": {
+      "gx_compact_budget": 1
+    }
+  },
+  "tool_eval": {
+    "temperature": 0,
+    "seed": 42,
+    "max_tokens": 8192,
+    "chat_template_kwargs": {
+      "enable_thinking": true,
+      "reasoning_effort": "high"
+    }
+  }
+}

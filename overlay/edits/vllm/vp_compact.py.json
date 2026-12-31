@@ -1,0 +1,81 @@
+{
+ "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE.",
+ "target": "vllm/vp_compact.py",
+ "steps": [
+  [
+   12,
+   12,
+   [
+    "from vllm import gx_watch as _gt\n"
+   ]
+  ],
+  [
+   18,
+   18,
+   [
+    [
+     "base",
+     124
+    ],
+    [
+     "base",
+     124
+    ],
+    [
+     "base",
+     58
+    ],
+    "def _gx_force_end(ids, vals, flags, id_stride, val_stride, WIDTH: tl.constexpr):\n",
+    "    # Use the actual token id before the compact table and inverse map are built.\n",
+    "    row = tl.program_id(0)\n",
+    "    if tl.load(flags+row) > 0:\n",
+    "        k=tl.arange(0,WIDTH)\n",
+    "        p=ids+row*id_stride+k\n",
+    "        q=vals+row*val_stride+k\n",
+    "        old=tl.load(p)\n",
+    "        value=tl.load(q)\n",
+    "        new=tl.where(k==0,248069,old)\n",
+    "        tl.store(p,new)\n",
+    "        tl.store(q,tl.where(k==0,1.0e9,tl.where(old==248069,-float(\"inf\"),value)))\n",
+    [
+     "base",
+     124
+    ],
+    "def _gx_budget(state, batch, draft_sampled, ids, vals):\n",
+    "    # Use engine marker cache, committed length and provisional draft positions.\n",
+    "    # The native writer only stores force_token on exhausted rows. A one-column\n",
+    "    # workspace where that index is zero gives the row mask, with no host sync.\n",
+    "    from vllm.v1.worker.gpu.sample.thinking_budget import apply_thinking_budget\n",
+    "    if not state.enabled or not state.use_thinking_budget[batch.idx_mapping_np].any():\n",
+    "        return\n",
+    "    if not hasattr(state,\"gx_end_column\"):\n",
+    "        state.gx_end_column=torch.zeros_like(state.reasoning_end_token_ids)\n",
+    "        print(\"[GX-budget] compact budget active\",flush=True)\n",
+    "    marked=vals.new_zeros((ids.shape[0],1),dtype=torch.float32)\n",
+    "    apply_thinking_budget(marked,batch.idx_mapping,batch.expanded_idx_mapping,\n",
+    "        state.thinking_token_budget.gpu,state.req_states.all_token_ids.gpu,\n",
+    "        state.req_states.total_len.gpu,draft_sampled,batch.expanded_local_pos,\n",
+    "        state.cached_last_start,state.cached_last_end,state.cached_scan_pos,\n",
+    "        state.reasoning_start_token_ids,state.natural_reasoning_end_token_ids,state.gx_end_column)\n",
+    "    assert ids.stride(1)==vals.stride(1)==1 and ids.shape[1]==vals.shape[1] in (256,512)\n",
+    "    _gx_force_end[(ids.shape[0],)](ids, vals, marked, ids.stride(0), vals.stride(0), WIDTH=ids.shape[1],num_warps=4)\n"
+   ]
+  ],
+  [
+   84,
+   85,
+   [
+    "            # KStep production: ns_pre must check full-vocabulary scores on every prefill row.\n",
+    "            not getattr(batch, \"has_prefill\", False) and self.on and r is not None and grammar_output is None and batch.num_draft_tokens > 0 and batch.num_reqs > 0\n"
+   ]
+  ],
+  [
+   99,
+   99,
+   [
+    "        _gt.assist(batch,ids,vals)\n",
+    "        _gx_budget(r.sampler.thinking_budget_state,batch,draft_sampled,ids,vals)\n"
+   ]
+  ]
+ ]
+}

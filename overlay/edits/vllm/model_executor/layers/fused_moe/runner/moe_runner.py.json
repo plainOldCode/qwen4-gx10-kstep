@@ -1,0 +1,88 @@
+{
+ "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE.",
+ "target": "vllm/model_executor/layers/fused_moe/runner/moe_runner.py",
+ "steps": [
+  [
+   7,
+   7,
+   [
+    "from vllm import gx_watch as _gt\n"
+   ]
+  ],
+  [
+   541,
+   541,
+   [
+    [
+     "base",
+     1125
+    ],
+    "            if not torch.compiler.is_compiling() and states.shape[0] >= 512 and not torch.cuda.is_current_stream_capturing():\n",
+    "                from vllm import campaign_pf as gxpf\n",
+    "                pending=gxpf._WF['p'] is not None\n",
+    "                if not hasattr(gxpf,'_seen_gx'):\n",
+    "                    gxpf._seen_gx=set()\n",
+    "                key=('reduce',states.shape[0], bool(gxpf._ITEMS['wf']),pending)\n",
+    "                if key not in gxpf._seen_gx:\n",
+    "                    gxpf._seen_gx.add(key)\n",
+    "                    print('[wf-proof] reduce',states.shape[0],'enabled',gxpf._ITEMS['wf'],'pending',pending,'tp',self.moe_config.tp_size,flush=True)\n"
+   ]
+  ],
+  [
+   813,
+   813,
+   [
+    "        from vllm import gx_watch as _diag\n",
+    "        if _diag._slice_probe:\n",
+    "            _diag.ns_scan('shared',shared_output)\n",
+    "            _diag.ns_scan('routed',fused_output)\n"
+   ]
+  ],
+  [
+   814,
+   814,
+   [
+    [
+     "base",
+     1125
+    ],
+    "        if not torch.compiler.is_compiling() and fused_output.shape[0] >= 512 and not torch.cuda.is_current_stream_capturing():\n",
+    "            from vllm import campaign_pf as gxpf\n",
+    "            p0=gxpf._WF['p']\n",
+    "            match=p0 is not None and p0[0].data_ptr()==fused_output.data_ptr()\n",
+    "            sz=fused_output.shape[0]\n",
+    "            if not hasattr(gxpf,'_seen_gx'):\n",
+    "                gxpf._seen_gx=set()\n",
+    "            key=('merge',sz, bool(gxpf._ITEMS['wf']),match)\n",
+    "            if key not in gxpf._seen_gx:\n",
+    "                gxpf._seen_gx.add(key)\n",
+    "                print('[wf-proof] merge',sz,'enabled',gxpf._ITEMS['wf'],'pending',p0 is not None,'same_buffer',match,'shared',shared_output is not None,'reduced',self._fused_output_is_reduced,flush=True)\n"
+   ]
+  ],
+  [
+   854,
+   854,
+   [
+    "        if _diag._slice_probe:_diag.ns_scan('before_sum',result)\n"
+   ]
+  ],
+  [
+   858,
+   858,
+   [
+    "        if _diag._slice_probe:_diag.ns_scan('after_sum',result)\n"
+   ]
+  ],
+  [
+   1001,
+   1002,
+   [
+    "            if _gt.post_use('g',hidden_states.shape[0]):\n",
+    "                weight=self._combined_gate_weight if self._fse_fuse_gate else self.gate.weight\n",
+    "                router_logits=_gt.route_fixed(hidden_states,weight,getattr(self.gate,\"out_dtype\",None))\n",
+    "                _gt.pg_note(\"router\",str((tuple(weight.shape),router_logits.dtype,self._fse_fuse_gate)))\n",
+    "            elif self._fse_fuse_gate:\n"
+   ]
+  ]
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE.",
+ "target": "humming/config/config.py",
+ "steps": [
+  [
+   507,
+   507,
+   [
+    [
+     "diff",
+     3
+    ]
+   ]
+  ]
+ ]
+}
