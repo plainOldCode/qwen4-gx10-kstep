@@ -17,7 +17,32 @@ def check(condition, msg):
         raise ValueError(msg)
 
 
+def verify_long_budget():
+    batch = rows("c16-128k")
+    expected = {f"{key}-{n}" for key in ("ko", "en", "Python", "TypeScript") for n in range(1, 5)}
+    check(len(batch) == 16 and {r["case"] for r in batch} == expected, "C16 coverage")
+    walls = {float(r["wave_seconds"]) for r in batch}
+    check(len(walls) == 1, "C16 wave timing")
+    wall = walls.pop()
+    rates = []
+    for r in batch:
+        n = int(r["out"])
+        sec = float(r["elapsed"])
+        check(0 < sec <= wall and 0 < float(r["ttft_ms"]) <= sec * 1000, "C16 timing")
+        check(0 <= int(r["reasoning"]) < n <= int(r["max_tokens"]) == 131072, "C16 budget")
+        check(r["finish"] == "stop" and r["body"] == r["paired"] == "1", r["case"])
+        rates.append(n / sec)
+    alarms = [r["case"] for r in batch if r["alarm"] == "1"]
+    check(alarms == ["TypeScript-3"], "C16 repetition flags")
+    check(sum(rate > 55 for rate in rates) == 8, "C16 throughput count")
+    total = sum(int(r["out"]) for r in batch)
+    check(total == 72917, "C16 token count")
+    print(f"C16 128K  mean {statistics.mean(rates):.2f}  min {min(rates):.2f}  "
+          f"aggregate {total / wall:.1f}  stop 16/16  flagged {len(alarms)}")
+
+
 def main():
+    verify_long_budget()
     req = rows("responses")
     waves = {x["wave"]: x for x in rows("waves")}
     tools = rows("tools")

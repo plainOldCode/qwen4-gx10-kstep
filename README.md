@@ -11,10 +11,13 @@
 | 추측 디코딩 | karwin7664 KO DFlash2 B16, LangFix v4, KCross, 7세션 S52, KShort |
 | 런타임 | myllmbox v1.4 vLLM, Humming W13 대기 순서 수정, Krepair, QSA 512행 정렬 |
 | 컨텍스트 | 요청당 입력과 생성 합계 최대 262,144토큰. 메모리 사용률 0.80에서 KV 자동 할당 |
+| 기본 출력 | 131,072토큰. 명시한 짧은 상한 유지. 일반·도구 요청 각 5,400초 |
 | 동시성 | 엔진에서 동시에 처리할 시퀀스 최대 16개. 초과 요청은 대기할 수 있음 |
 | 접속 | 0번 노드의 `http://127.0.0.1:8000/v1`, 모델 `dgx-local` |
 
-혼합 C8 네 묶음에서 **32/32건이 정상 종료하고 요청부터 종료까지 각각 55 tok/s를 넘었습니다.** 최저 56.02, 평균 63.56 tok/s였습니다. C16 평균은 50.11, 최저는 35.08 tok/s입니다. 109문항 모의 도구 평가 네 번의 원점수는 218점 만점에 218·217·218·218점입니다. [측정 조건, 실패 사례와 CSV](BENCHMARKS.md)를 함께 확인하세요.
+128K 출력 설정에서 35,290토큰을 한 번에 생성했고 C16 혼합 요청 16건 모두 `stop`으로 끝났습니다. TypeScript 한 건에 반복 경보가 있었습니다. [장문 및 C16 재검증](BENCHMARKS.md#128k-출력-한도-변경-후-재검증)에서 조건과 한계를 확인하세요.
+
+초기 8K 출력 벤치의 혼합 C8 네 묶음에서 **32/32건이 정상 종료하고 요청부터 종료까지 각각 55 tok/s를 넘었습니다.** 최저 56.02, 평균 63.56 tok/s였습니다. C16 평균은 50.11, 최저는 35.08 tok/s입니다. 109문항 모의 도구 평가 네 번의 원점수는 218점 만점에 218·217·218·218점입니다. [측정 조건, 실패 사례와 CSV](BENCHMARKS.md)를 함께 확인하세요.
 
 > [!WARNING]
 > C32 별도 시험에서 두 번째 노드에 CUDA 메모리 접근 오류와 Xid 31이 발생했습니다. 이 릴리스는 C16으로 제한합니다. 256K 길이의 요청 16개를 한꺼번에 채우는 시험은 수행하지 않았습니다. C16은 동시 처리 상한이며 개별 속도를 보장하지 않습니다.
@@ -95,14 +98,33 @@ curl -fsS http://127.0.0.1:8000/health
 curl -fsS http://127.0.0.1:8000/v1/models
 curl -fsS http://127.0.0.1:8000/v1/chat/completions \
   -H 'Content-Type: application/json' \
-  -d '{"model":"dgx-local","messages":[{"role":"user","content":"가을 하늘을 한 문장으로 묘사해 주세요."}],"max_tokens":8192,"temperature":0,"seed":42,"chat_template_kwargs":{"enable_thinking":true,"reasoning_effort":"high"},"vllm_xargs":{"gx_ko":1}}'
+  -d '{"model":"dgx-local","messages":[{"role":"user","content":"가을 하늘을 한 문장으로 묘사해 주세요."}],"temperature":0,"seed":42,"chat_template_kwargs":{"enable_thinking":true,"reasoning_effort":"high"},"vllm_xargs":{"gx_ko":1}}'
 ```
 
 게이트웨이는 로컬 전용이며 사용자 인증을 제공하지 않습니다. 원격 접속은 접근 제어와 TLS를 적용한 사설 프록시를 통해 구성하세요. 중지할 때는 새 요청을 막고 활성 요청이 끝나면 0번에서 `docker stop kstep-c16-api`, 이후 각 노드에서 해당 `kstep-c16-r0` 또는 `kstep-c16-r1`을 중지하세요. 자동 재시작은 설정하지 않습니다.
 
+## 출력 한도와 시간 제한
+
+세션당 전체 컨텍스트는 262,144토큰입니다. 기본 출력 한도는 131,072토큰이며 추론 토큰도 포함합니다. 실제 생성 가능한 길이는 입력에 따라 더 짧아질 수 있습니다. 128K 전체를 출력하려면 시스템 지침, 대화, 도구 정의, 이미지 등 입력을 모두 합쳐 128K 이내로 유지하세요.
+
+| 클라이언트 요청 | 게이트웨이 처리 |
+|---|---|
+| 출력 한도 생략 또는 null | 131,072토큰을 적용합니다. |
+| Chat Completions | `max_tokens` 또는 `max_completion_tokens`를 받습니다. |
+| Responses, Completions | 각각 `max_output_tokens`, `max_tokens`를 엔진에 전달합니다. |
+| 여러 한도 동시 지정 | 양의 정수 중 가장 작은 값을 사용합니다. 0, 음수, 불리언, 비정수, 전체 컨텍스트 초과 값은 거절합니다. |
+
+`/health`의 `default_output_tokens`, `request_timeout_seconds`, `tool_timeout_seconds`로 설정을 확인할 수 있습니다. POST 응답의 `X-DGX-Output-Limit`는 게이트웨이가 보낸 상한입니다. 실제 생성량과 중단 사유는 `usage`와 `finish_reason`에서 확인하세요.
+
+일반 요청은 최대 90분, 도구 요청은 검증과 재시도를 포함해 최대 90분입니다. 도구 응답은 검사 후 전달하므로 첫 데이터가 늦을 수 있습니다. 클라이언트와 중간 프록시의 요청 및 유휴 시간 제한도 확인하세요. 90분 안에 128K를 생성하려면 요청 시작부터 평균 약 24.3 tok/s가 필요합니다.
+
+출력 한도를 지정하는 클라이언트는 해당 요청의 한도를 우선합니다. 예를 들어 짧은 답을 원하면 `"max_tokens": 64`를 보냅니다. SDK가 `extra_body.max_tokens`로 같은 이름의 최상위 값을 덮어쓰는 경우에는 요청별 `extra_body` 값을 수정하거나 `max_completion_tokens`로 짧은 한도를 함께 전달하세요.
+
+기존 동일 엔진을 사용하는 설치에서 업데이트할 때는 유휴 상태에서 API 게이트웨이만 다시 시작합니다. [기본값](config/request-parameters.json), [검증 코드](adapter/limits.py), 게이트웨이와 도구 처리 코드를 같은 커밋으로 맞추세요.
+
 ## 요청별 정책
 
-[역할별 JSON](config/request-parameters.json)을 `/v1/chat/completions` 요청에 명시하면 벤치마크 조건을 맞출 수 있습니다. 일반 요청은 직전 사용자 문장에서 언어와 코드를 추정합니다. 응답 헤더 `X-DGX-Route`로 선택 결과를 확인하세요.
+[역할별 JSON](config/request-parameters.json)을 `/v1/chat/completions` 요청에 명시하면 역할별 설정을 맞출 수 있습니다. 원래 벤치는 `max_tokens=8192`를 별도로 지정합니다. 일반 요청은 직전 사용자 문장에서 언어와 코드를 추정합니다. 응답 헤더 `X-DGX-Route`로 선택 결과를 확인하세요.
 
 | 종류 | 적용 내용 |
 |---|---|

@@ -11,10 +11,13 @@ assert read('live.json')['stamp']=='KCross' and read('enabled.json')['tools']['l
 assert os.environ['EXP_RULE']=='CFMAP' and os.environ['EXP_MERGE']=='R'
 assert read('live.json')['core7']==[[5,2,1,1]] and N==262144
 defaults=read('request-parameters.json')
+limits=runpy.run_path(str(P(__file__).with_name('limits.py')))
+default_output=defaults['general']['max_tokens']
+assert {row['max_tokens'] for row in defaults.values()} == {131072}
 policy=P('/configs/system.txt').read_text().rstrip()+'\n\n'+P('/spec/tool-selected.txt').read_text().strip()
 t=runpy.run_path('/adapter/t_transport.py')
 adjust=runpy.run_path('/bench/lx_route.py')['compose'](runpy.run_path('/bench/ledger_v1.py')['adapt'],'X')
-def attach(fn):return t['proxy'](fn,M,t['audit'],adjust,notice=True,variant='T')
+def attach(fn):return t['proxy'](fn,M,t['audit'],adjust,notice=True,variant='T',window=limits['TOOL_SECONDS'])
 class NoRedirect(http.HTTPRedirectHandler):
  def redirect_request(self,*args):return None
 def call(path,obj,timeout):
@@ -66,10 +69,7 @@ def prepare(q):
   if msg.get('role') in ('system','user','developer')and isinstance(msg.get('content'),list) and all(type(x)==dict and x.get('type')in ('text','input_text')for x in msg['content']):
    q['messages'][i]=dict(msg,content='\n'.join(str(i.get('text',''))for i in msg['content']))
  k=role(q);cfg=defaults[k]
- cap=q.get('max_completion_tokens')or q.get('max_tokens')
- if cap is None:
-  cap=cfg['max_tokens'];q['max_tokens']=cap
- if type(cap)!=int or not 0<cap<=N:raise ValueError()
+ cap=limits['normalize_limit'](q,cfg['max_tokens'],N)
  for key in ['temperature','seed']:
   if q.get(key)is None:q[key]=cfg[key]
  kw=dict(q.get('chat_template_kwargs')or {})
@@ -107,7 +107,7 @@ def public(data):
 count=collections.Counter()
 pool=concurrent.futures.ThreadPoolExecutor(max_workers=16)
 async def start(app):
- app['client']=ClientSession(timeout=ClientTimeout(total=1200,sock_connect=5),trust_env=False,auto_decompress=True,cookie_jar=aiohttp.DummyCookieJar())
+ app['client']=ClientSession(timeout=ClientTimeout(total=limits['GENERAL_SECONDS'],sock_connect=5),trust_env=False,auto_decompress=True,cookie_jar=aiohttp.DummyCookieJar())
 async def finish(app):
  await app['client'].close();pool.shutdown(wait=False,cancel_futures=True)
 async def handle(req):
@@ -121,7 +121,9 @@ async def handle(req):
     if path.endswith('/health'):
      async with client.get(base+'/health',timeout=6,allow_redirects=False)as f:
       if f.status!=200:return err(503,'Engine unavailable')
-     obj=dict(status='ok',model=M,recipe='KStep',policy='S52+KShort',tools='CFMAP',max_model_len=N,max_num_seqs=16)
+     obj=dict(status='ok',model=M,recipe='KStep',policy='S52+KShort',tools='CFMAP',max_model_len=N,max_num_seqs=16,
+       default_output_tokens=default_output,request_timeout_seconds=limits['GENERAL_SECONDS'],
+       tool_timeout_seconds=limits['TOOL_SECONDS'])
     elif path.endswith('/'+M):obj=obj['data'][0]
     return web.json_response(obj,headers=meta('status'))
    return err(404,'Not found')
@@ -136,8 +138,14 @@ async def handle(req):
     q.pop(key,None)
    if path!='/v1/chat/completions':q.pop('vllm_xargs',None)
    if path=='/v1/responses' and any(v.get('type')!='function'for v in (q.get('tools')or [])):return err(400,'Only client functions are supported')
-   k=prepare(q)if path=='/v1/chat/completions' else 'native'
+   if path=='/v1/chat/completions':
+    k=prepare(q)
+    cap=q['max_tokens']
+   else:
+    k='native'
+    cap=limits['normalize_limit'](q,default_output,N,responses=path=='/v1/responses')
    h=meta(k if k!='tool_eval' else'T')
+   h['X-DGX-Output-Limit']=str(cap)
    if k=='tool_eval':
     status,data,ct=await asyncio.get_running_loop().run_in_executor(pool,guard,q)
     if status>=400 and ct!='application/json':return err(status,'Tool request failed')
@@ -170,15 +178,20 @@ def selftest():
  for x,r in [('한국어 요약','Korean_prose'),('English','general'),('Write Python','Python'),('TypeScript unit test','TypeScript')]:
   k,q=prep(x);assert r==k and all(q.get(a)==b for a,b in defaults[r].items()),(k,r)
   assert 'gx_track'not in prep(x,vllm_xargs={'gx_track':13})[1].get('vllm_xargs',{})
- assert 'thinking_token_budget'not in prep('Write Python',max_completion_tokens=512)[1]
+  assert q['max_tokens']==131072
+  for field in ('max_tokens','max_completion_tokens'):
+   short=prep(x,**{field:32})[1]
+   assert short['max_tokens']==32 and 'thinking_token_budget' not in short
+ assert prep('Test',max_tokens=131072,max_completion_tokens=32)[1]['max_tokens']==32
  assert not prep('간단',chat_template_kwargs={'enable_thinking':False})[1]['chat_template_kwargs']['enable_thinking']
  class Fake(io.BytesIO):
   headers=__import__('email.message',fromlist=['Message']).Message()
  for stream in [False,True]:
   fn={'type':'function','function':{'name':'get_status','parameters':{'type':'object','properties':{}}}}
   k,obj=prep('Read only status.',tools=[fn],stream=stream)
-  assert k=='tool_eval'
+  assert k=='tool_eval' and obj['max_tokens']==131072
   def probe(p,q,timeout):
+   assert q['max_tokens']==131072 and 5390<timeout<=5400
    assert p=='/v1/chat/completions' and q['tools']==[fn] and 'Use brief reasoning' in q['messages'][0]['content']
    message={'role':'assistant','content':None,'tool_calls':[{'index':0,'id':'c1','type':'function','function':{'name':'get_status','arguments':'{}'}}]}
    out=dumps({'choices':[{'index':0,'delta' if stream else 'message':message,'finish_reason':'tool_calls'}]})

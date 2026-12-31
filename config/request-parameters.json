@@ -2,7 +2,7 @@
   "general": {
     "temperature": 0,
     "seed": 42,
-    "max_tokens": 8192,
+    "max_tokens": 131072,
     "chat_template_kwargs": {
       "enable_thinking": true,
       "reasoning_effort": "high"
@@ -11,7 +11,7 @@
   "Korean_prose": {
     "temperature": 0,
     "seed": 42,
-    "max_tokens": 8192,
+    "max_tokens": 131072,
     "chat_template_kwargs": {
       "enable_thinking": true,
       "reasoning_effort": "high"
@@ -23,7 +23,7 @@
   "TypeScript": {
     "temperature": 0,
     "seed": 42,
-    "max_tokens": 8192,
+    "max_tokens": 131072,
     "chat_template_kwargs": {
       "enable_thinking": true,
       "reasoning_effort": "high"
@@ -36,7 +36,7 @@
   "Python": {
     "temperature": 0,
     "seed": 42,
-    "max_tokens": 8192,
+    "max_tokens": 131072,
     "chat_template_kwargs": {
       "enable_thinking": true,
       "reasoning_effort": "high"
@@ -49,7 +49,7 @@
   "tool_eval": {
     "temperature": 0,
     "seed": 42,
-    "max_tokens": 8192,
+    "max_tokens": 131072,
     "chat_template_kwargs": {
       "enable_thinking": true,
       "reasoning_effort": "high"

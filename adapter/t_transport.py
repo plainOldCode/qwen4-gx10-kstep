@@ -31,7 +31,6 @@ def repeat_once(original,check,issue):
  fresh=json.loads(frozen)
  assert immutable(fresh)==frozen
  return issue(fresh,reasons)
-TOOL_WINDOW=277.0
 RETRY_RESERVE=38.0
 def retry_reason(a,remaining):
  if not a['flags']:return 'clean'
@@ -41,7 +40,7 @@ def retry_reason(a,remaining):
 def limited(obj,remaining):
  # Preserve all inputs, tool schema and the full completion limit. Compact the reasoning on the repeat attempt only.
  o=json.loads(immutable(obj))
- lim=min(int(o.get('thinking_token_budget')or 1024),int(o.get('max_tokens')or 8192)-1,max(256,min(1024,int((remaining-12)*10))))
+ lim=min(int(o.get('thinking_token_budget')or 1024),int(o['max_tokens'])-1,max(256,min(1024,int((remaining-12)*10))))
  if lim>0:
   o['thinking_token_budget']=lim
   o['vllm_xargs']=dict(o.get('vllm_xargs')or {},gx_compact_budget=1)
@@ -57,7 +56,7 @@ def audit(s,ko):
  latin=len(re.findall(r'\b[a-zA-Z]{2,}\b',plain));english=len(re.findall(r'(?:\b[A-Za-z]{2,}\b[ ,.:?!-]*){5,}',plain))
  hangul=len(re.findall('[가-힣]',plain));other=len(re.findall(r'[\u0600-\u06ff\u0900-\u097f\u0e00-\u0e7f]',plain))
  return dict(chars=len(s),han=hz,kana=kana,cyrillic=cyr,other=other,latin=latin,long_latin=english,hangul=hangul,flag=bool(ko and (hz or kana or cyr or other or english)),loop=repeat,word_run=run,paragraph=max(paras.values(),default=0))
-def proxy(target,model,audit,ledger=None,notice=False,variant="Y"):
+def proxy(target,model,audit,ledger=None,notice=False,variant="Y",*,window):
  guard=__import__('runpy').run_path('/bench/kg_guard.py')
  gate=__import__('runpy').run_path('/bench/kg_refresh.py')['gate']
  output=__import__('runpy').run_path('/bench/gf_output.py')
@@ -150,7 +149,7 @@ def proxy(target,model,audit,ledger=None,notice=False,variant="Y"):
     return data,typ,rec,meta
    try:
     start=time.monotonic()
-    end=start+TOOL_WINDOW
+    end=start+window  # Shared by the initial generation and every guarded retry.
     data,typ,rec,a=call(obj,end)
     if not a['complete']:raise RuntimeError('incomplete response')
     item=dict(first=a,retry=None,first_s=round(time.monotonic()-start,4))
