@@ -45,7 +45,7 @@
   "--max-num-batched-tokens",
   "16384",
   "--async-scheduling",
-  "--no-enable-prefix-caching",
+  "--enable-prefix-caching",
   "--enable-prompt-tokens-details",
   "--disable-flashinfer-autotune",
   "--enable-auto-tool-choice",

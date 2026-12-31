@@ -41,6 +41,11 @@ class TestRelease(unittest.TestCase):
                 for k, v in {"node-rank": str(number), "max-num-seqs": "16", "max-model-len": "262144",
                              "host": "127.0.0.1", "tensor-parallel-size": "2", "served-model-name": "dgx-local"}.items():
                     self.assertEqual(flags[flags.index("--" + k)+1], v)
+                self.assertEqual(flags.count("--enable-prefix-caching"), 1)
+                self.assertNotIn("--no-enable-prefix-caching", flags)
+                self.assertIn("--enable-prompt-tokens-details", flags)
+                self.assertEqual(flags[flags.index("--prefix-match-unit")+1], "64")
+                self.assertEqual(flags[flags.index("--block-size")+1], "1344")
                 self.assertEqual(flags.count("--headless"), number)
                 self.assertNotIn("--num-gpu-blocks-override", flags)
                 with self.assertRaises(ValueError):
