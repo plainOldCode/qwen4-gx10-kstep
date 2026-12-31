@@ -1,4 +1,4 @@
-"""Exercise the built GDN manager and block table on CPU, in the pinned image."""
+"""Exercise the built scheduler and block table on CPU, in the pinned image."""
 from pathlib import Path
 from types import SimpleNamespace as NS
 import sys
@@ -41,6 +41,8 @@ class Pool:
 
 def check():
     import numpy as np
+    from vllm.v1.core.kv_cache_manager import KVCacheBlocks
+    from vllm.v1.core.sched.scheduler import Scheduler
     from vllm.v1.core.single_type_kv_cache_manager import MambaManager, create_single_type_manager
     from vllm.v1.kv_cache_interface import KVCacheGroup
     from vllm.v1.worker.gpu.block_table import BlockTables
@@ -68,7 +70,27 @@ def check():
         assert table.num_blocks.np[0, 0] == len(manager.req_to_blocks["row"]) == expected
         prior = end
 
-    print("PASS: GDN row 196 -> 197 -> 198 through 262144 tokens")
+    scheduler = object.__new__(Scheduler)
+    scheduler.max_model_len = 262144
+    scheduler._gx_rows = ((0, manager, 198),)
+    scheduler._gx_end = 196 * 1344
+    scheduler._gx_errors = {}
+    assert [scheduler._gx_k(n) for n in (33, 32, 17, 16, 9, 8, 1)] == [7, 3, 3, 1, 1, 0, 0]
+    bad = NS(request_id="bad", num_in_flight_tokens=3, is_finished=lambda: False)
+    good = NS(request_id="row", num_in_flight_tokens=0, is_finished=lambda: False)
+    scheduler.requests = {"bad": bad, "row": good}
+    assert not scheduler._gx_guard(good, 262144)
+    manager.req_to_blocks["bad"] = [None] * 199
+    block = KVCacheBlocks(([1],))
+    assert scheduler._gx_guard(bad, 262080, block)
+    assert not scheduler._gx_guard(good, 262080, block)
+    errors = {}
+    scheduler._gx_flush_errors(errors)
+    assert not errors
+    bad.num_in_flight_tokens = 0
+    scheduler._gx_flush_errors(errors)
+    assert list(errors) == ["bad"] and errors["bad"].code == "gdn_capacity"
+    print("PASS: GDN boundary, DFlash taper and request isolation")
 
 
 if __name__ == "__main__":

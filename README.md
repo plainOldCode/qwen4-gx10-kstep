@@ -1,5 +1,10 @@
 # Qwen4 on two GX10s · KStep C16
 
+> [!IMPORTANT]
+> 이 브랜치는 CPU 검사만 통과한 시험판입니다. 운영에 사용한 [198칸 수정본](https://github.com/plainOldCode/qwen4-gx10-kstep/tree/main)과 달리 남은 컨텍스트가 32·16·8토큰 이하일 때 요청별 DFlash2 검증 후보를 최대 3·1·0개로 제한합니다. 배치의 제안 수는 가장 여유 있는 요청을 기준으로 정합니다.
+>
+> 스케줄러는 GDN 행 초과를 감지하면 해당 요청을 배치에서 제외하고, 처리 중인 계산이 끝난 뒤 요청 단위 오류를 반환하도록 설계했습니다. CUDA 장치 오류와 통신 장애는 이 보호 범위에 포함되지 않습니다. 이 버전의 GPU 동시성 시험과 200칸 비교는 아직 수행하지 않았습니다.
+
 두 대의 ASUS GX10을 텐서 병렬로 묶어 Qwen4-35B-A3B를 `dgx-local`이라는 이름으로 서빙하는 실험 레시피입니다. 한국어·영어·Python·TypeScript 혼합 요청에 맞춰 DFlash2의 검증 길이와 도구 호출 처리를 조정했습니다.
 
 **Two NVIDIA GB10 nodes, one OpenAI-compatible endpoint.** This release contains the local builder, edit plans, gateway, configuration and anonymized measurements for KStep S52.0.KShort with g4.R.CFMAP. Bring your own licensed runtime and weights. Start with [setup](#setup) and [source credits](THIRD_PARTY.md).
@@ -64,7 +69,7 @@ python3 -B kstep.py preflight
 - `fetch`는 Alssndr0의 고정 커밋과 외부 파일을 받아 SHA-256을 검사합니다. 이미 있는 파일도 확인합니다. LangFix v4 파일은 원본 경로의 내용이 바뀌면 검사가 실패합니다.
 - `prepare`는 로컬 Docker **이미지 구성 ID**를 확인합니다. 레지스트리 매니페스트 다이제스트와 다릅니다. 태그가 바뀌어 해당 ID가 없으면 호환되는 이미지 사본이 필요합니다. 검사 값을 임의로 바꾸지 마세요.
 - 원본 파일은 읽기 전용으로 마운트합니다. 빌드 컨테이너는 네트워크와 GPU를 사용하지 않습니다. [조립 계획](overlay/manifest.json)에 따라 파일 45개를 만들고, QSA 라이브러리 두 개와 어휘·문자 분류표를 생성합니다. 기존 `prepared`를 덮어쓰지 않습니다. 입력 변경 시 기존 결과를 별도 보관한 뒤 재빌드하세요.
-- `verify_gdn.py`는 준비한 엔진을 GPU와 네트워크가 없는 컨테이너에서 불러옵니다. 260,731토큰부터 262,144토큰까지 블록 추가 경로를 검사합니다. 마지막 `PASS`와 종료 코드 0을 확인하세요.
+- `verify_gdn.py`는 준비한 엔진을 GPU와 네트워크가 없는 컨테이너에서 불러옵니다. 정상 요청 옆에 의도적으로 잘못된 행을 넣으므로 `isolated GDN overflow` 로그가 한 번 나옵니다. 마지막 `PASS`와 종료 코드 0을 확인하세요.
 - `preflight`는 게이트웨이 모의 테스트입니다. GPU 통신이나 모델 생성을 검증하려면 아래 두 랭크가 모두 기동해야 합니다.
 
 ### 2. 각 호스트의 통신 장치 지정

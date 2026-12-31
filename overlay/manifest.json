@@ -130,11 +130,11 @@
   "edits_sha256": "addf1fc0ac8dc29066b9896a40af510a45519f972072138876946f0ec04dd8b1"
  },
  "vllm/v1/core/sched/scheduler.py": {
-  "expected": "fa9b32a8981949c5860b03ace6fd7b4f1d670dbd557c4af41dc3a5e635637a04",
+  "expected": "a307fef38cb6a2bbee610824f085df2ec466fcbf723a534a82c8b0369f4336f0",
   "source": "image",
   "source_sha256": "68c62516adbaad23cd4eb7e866c84f4f7a8cbe2a642b259d8fb0446f0d7dcd6d",
   "diff_sha256": "f82fe549663323d549a92669f14f9a5647a7e8a516e9d5d93ebecdcb82223220",
-  "edits_sha256": "748485343f2b519d5a23c69691f176dfbc3b9e9f21c32455722dbf039aa96df7"
+  "edits_sha256": "ad964df00be81a272f14828e6431a9203e61e5ab2c162c7ad4ba25c17902b684"
  },
  "vllm/v1/core/single_type_kv_cache_manager.py": {
   "expected": "5b60d9ac7ceb39da17429d776064e2e95638916ba7152ab050bf58bf3abd8116",

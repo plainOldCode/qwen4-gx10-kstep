@@ -91,7 +91,7 @@
   },
   {
    "file": "vllm/v1/core/sched/scheduler.py",
-   "sha": "fa9b32a8981949c5860b03ace6fd7b4f1d670dbd557c4af41dc3a5e635637a04"
+   "sha": "a307fef38cb6a2bbee610824f085df2ec466fcbf723a534a82c8b0369f4336f0"
   },
   {
    "file": "vllm/v1/core/single_type_kv_cache_manager.py",

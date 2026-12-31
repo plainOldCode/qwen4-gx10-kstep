@@ -1,5 +1,5 @@
 {
- "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE.",
+ "change_notice": "Modified by the KStep GX10 project for TP=2 on GB10. Keep source notices and see NOTICE. KStep GDN request guard and DFlash verification taper (experimental), 2027-01-01.",
  "target": "vllm/v1/core/sched/scheduler.py",
  "steps": [
   [
@@ -223,6 +223,38 @@
    ]
   ],
   [
+   400,
+   400,
+   [
+    "        # KStep: keep the actual GDN worker capacity and the scheduler's\n",
+    "        # allocation limit separate. Table padding is not usable context.\n",
+    "        managers = self.kv_cache_manager.coordinator.single_type_managers\n",
+    "        self._gx_rows = tuple(\n",
+    "            (i, m, min(g.block_table_width(vllm_config, self.max_model_len),\n",
+    "                       m._vp_rr_width))\n",
+    "            for i, (g, m) in enumerate(zip(kv_cache_config.kv_cache_groups, managers))\n",
+    "            if getattr(m, \"_vp_rr_on\", False)\n",
+    [
+     "base",
+     128
+    ],
+    "        self._gx_end = min(\n",
+    "            ((width - m.num_speculative_blocks) * m.block_size\n",
+    "             for _, m, width in self._gx_rows), default=self.max_model_len\n",
+    [
+     "base",
+     128
+    ],
+    "        self._gx_errors: dict[str, RequestError] = {}\n",
+    "        self._gx_seen: set[int] = set()\n",
+    "        if self._gx_rows:\n",
+    "            logger.info(\"KStep GDN guard groups=%d table=%d limit=%d\",\n",
+    "                        len(self._gx_rows),\n",
+    "                        kv_cache_config.kv_cache_groups[self._gx_rows[0][0]].block_table_width(\n",
+    "                            vllm_config, self.max_model_len), self._gx_end)\n"
+   ]
+  ],
+  [
    648,
    648,
    [
@@ -277,6 +309,68 @@
    ]
   ],
   [
+   726,
+   726,
+   [
+    [
+     "base",
+     2879
+    ],
+    "    def _gx_k(left: int) -> int:\n",
+    "        \"\"\"Bound usable DFlash candidates. The target always keeps one slot.\"\"\"\n",
+    "        return 0 if left <= 8 else 1 if left <= 16 else 3 if left <= 32 else 7\n",
+    [
+     "base",
+     8
+    ],
+    "    def _gx_guard(self, request, end: int, allocated=None) -> bool:\n",
+    "        \"\"\"Isolate a bad GDN row before handoff. Never alias or truncate state.\"\"\"\n",
+    "        if not self._gx_rows:\n",
+    [
+     "base",
+     1970
+    ],
+    "        rid = request.request_id\n",
+    "        overflow = end > self._gx_end or end > self.max_model_len\n",
+    "        if not overflow and allocated is not None:\n",
+    "            # Only inspect rows on a block allocation, not on every decode token.\n",
+    "            overflow = any(\n",
+    "                allocated.blocks[i] and len(m.req_to_blocks.get(rid, ())) > width\n",
+    "                for i, m, width in self._gx_rows\n",
+    [
+     "base",
+     133
+    ],
+    "        if overflow:\n",
+    "            self._gx_errors[rid] = RequestError(\n",
+    "                code=\"gdn_capacity\",\n",
+    "                message=\"GDN capacity exceeded. Shorten the context and retry.\",\n",
+    [
+     "base",
+     133
+    ],
+    "            logger.error(\"KStep isolated GDN overflow end=%d limit=%d allocated=%d\",\n",
+    "                         end, self._gx_end, int(allocated is not None))\n",
+    "        return overflow\n",
+    [
+     "base",
+     8
+    ],
+    "    def _gx_flush_errors(self, errors) -> None:\n",
+    "        # Never release blocks referenced by an earlier asynchronous step.\n",
+    "        for rid in tuple(self._gx_errors):\n",
+    "            req = self.requests.get(rid)\n",
+    "            if req is None or req.is_finished():\n",
+    "                del self._gx_errors[rid]\n",
+    "            elif not req.num_in_flight_tokens:\n",
+    "                errors[rid] = self._gx_errors.pop(rid)\n",
+    [
+     "base",
+     8
+    ]
+   ]
+  ],
+  [
    728,
    728,
    [
@@ -284,6 +378,160 @@
      "diff",
      70
     ]
+   ]
+  ],
+  [
+   811,
+   811,
+   [
+    "            if request.request_id in self._gx_errors:\n",
+    [
+     "base",
+     815
+    ],
+    [
+     "base",
+     816
+    ]
+   ]
+  ],
+  [
+   855,
+   855,
+   [
+    [
+     "base",
+     8
+    ],
+    "            # Only trim draft rows. Never truncate a prefill or its last base token.\n",
+    "            if (self._gx_rows and request.spec_token_ids and num_new_tokens > 1\n",
+    "                    and request.num_tokens + request.num_output_placeholders\n",
+    "                    - request.num_computed_tokens == 1):\n",
+    "                left = self.max_model_len - request.num_computed_tokens - 1\n",
+    "                if left <= 32:\n",
+    "                    num_new_tokens = min(num_new_tokens, 1 + self._gx_k(left))\n"
+   ]
+  ],
+  [
+   905,
+   905,
+   [
+    [
+     "base",
+     815
+    ],
+    [
+     "base",
+     816
+    ],
+    [
+     "base",
+     8
+    ],
+    "            gx_end = request.num_computed_tokens + num_new_tokens\n",
+    "            if self._gx_guard(request, gx_end):\n"
+   ]
+  ],
+  [
+   1008,
+   1008,
+   [
+    "            if self._gx_guard(request, gx_end, new_blocks):\n",
+    [
+     "base",
+     815
+    ],
+    [
+     "base",
+     816
+    ]
+   ]
+  ],
+  [
+   1124,
+   1124,
+   [
+    "                if request_id in self._gx_errors:\n",
+    [
+     "base",
+     1126
+    ],
+    [
+     "base",
+     1004
+    ]
+   ]
+  ],
+  [
+   1390,
+   1390,
+   [
+    "                            and (not self._gx_rows or\n",
+    "                                 self.max_model_len - num_computed_tokens - 1 > 32)\n"
+   ]
+  ],
+  [
+   1511,
+   1511,
+   [
+    "                gx_end = num_computed_tokens + max(num_new_tokens, num_replay_tokens)\n",
+    "                if self._gx_guard(request, gx_end):\n",
+    [
+     "base",
+     1126
+    ],
+    [
+     "base",
+     1004
+    ]
+   ]
+  ],
+  [
+   1540,
+   1540,
+   [
+    "                if self._gx_guard(request, gx_end, new_blocks):\n",
+    [
+     "base",
+     1126
+    ],
+    [
+     "base",
+     1004
+    ]
+   ]
+  ],
+  [
+   1784,
+   1784,
+   [
+    [
+     "base",
+     8
+    ],
+    "        # DFlash uses fixed-size GPU tensors. Bound the valid proposal count\n",
+    "        # for the batch and the verified rows per request independently.\n",
+    "        if self._gx_rows and num_scheduled_tokens and num_spec_tokens_to_schedule:\n",
+    "            most_left = self.max_model_len - min(\n",
+    "                self.requests[rid].num_tokens for rid in num_scheduled_tokens\n",
+    [
+     "base",
+     133
+    ],
+    "            if most_left <= 32:\n",
+    "                k = self._gx_k(most_left)\n",
+    "                num_spec_tokens_to_schedule = min(num_spec_tokens_to_schedule, k)\n",
+    "                if k not in self._gx_seen:\n",
+    "                    self._gx_seen.add(k)\n",
+    "                    logger.info(\"KStep context taper left=%d k=%d\", most_left, k)\n"
+   ]
+  ],
+  [
+   2725,
+   2725,
+   [
+    "        if self._gx_errors:\n",
+    "            self._gx_flush_errors(request_errors)\n"
    ]
   ]
  ]
