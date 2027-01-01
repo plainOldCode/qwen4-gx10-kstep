@@ -1,0 +1,44 @@
+# D · 요약 대상 기록이 외부로 전송됩니다. 사용 전에 docs/HERMES.md를 확인하세요.
+# Hermes Agent · KStep Chat Completions
+# 두 주소는 같은 로컬 게이트웨이를 가리켜야 합니다.
+model:
+  provider: custom:kstep
+  default: dgx-local
+  base_url: http://127.0.0.1:8000/v1
+  api_mode: chat_completions
+
+providers:
+  kstep:
+    api: http://127.0.0.1:8000/v1
+    transport: chat_completions
+    default_model: dgx-local
+    discover_models: false
+    models:
+      dgx-local:
+        context_length: 262144
+    extra_body:
+      max_tokens: 32768
+      chat_template_kwargs:
+        preserve_thinking: true
+    stale_timeout_seconds: 5460
+
+agent:
+  reasoning_effort: high
+
+fallback_providers: []
+compression:
+  enabled: true
+  threshold: 0.85
+  threshold_tokens: 200000
+  prepare_ahead: true
+
+auxiliary:
+  title_generation:
+    provider: custom:kstep
+    model: dgx-local
+  compression:
+    provider: openai-codex
+    model: gpt-6-luna
+    reasoning_effort: none
+    timeout: 600
+    fallback_chain: []
