@@ -12,6 +12,46 @@ class Unsafe(Exception):
     pass
 
 
+# Exact argv-like strings only. Never evaluate a shell expression here.
+READ_COMMANDS = frozenset({
+    "pwd", "whoami", "date", "uptime", "ls", "ls -l", "ls -la", "ls -a",
+    "df -h", "free -h", "nvidia-smi", "git status", "git status -s",
+    "git status --short", "git status --porcelain", "git status --porcelain=v1",
+    "git branch --show-current", "git rev-parse HEAD",
+})
+
+
+def terminal_query(args):
+    obj = json.loads(args)
+    return (
+        isinstance(obj, dict)
+        and set(obj) <= {"command", "workdir", "timeout", "background"}
+        and obj.get("background", False) is False
+        and isinstance(obj.get("command"), str)
+        and obj["command"] in READ_COMMANDS
+        and ("timeout" not in obj or type(obj["timeout"]) in (int, float))
+        and ("workdir" not in obj or isinstance(obj["workdir"], str)
+             and re.fullmatch(r"[A-Za-z0-9_./-]+", obj["workdir"]) is not None)
+    )
+
+
+def reason_code(exc):
+    return {
+        "invalid tool arguments": "invalid_arguments",
+        "duplicate tool call": "duplicate_action",
+        "duplicate call id": "duplicate_id",
+        "missing tool identity": "missing_identity",
+        "incomplete stream": "incomplete_stream",
+        "truncated response": "incomplete_stream",
+        "oversized completion": "oversized",
+        "generation budget exhausted": "budget_exhausted",
+        "repetition exhausted": "repetition",
+    }.get(str(exc), "unverified")
+
+
+RETRYABLE = {"invalid_arguments", "missing_identity", "incomplete_stream"}
+
+
 def retry(original, index):
     if index not in (1, 2):
         raise ValueError(index)
@@ -132,7 +172,12 @@ class Scan:
 
         def sig(name, args):
             try:
-                return name, json.dumps(json.loads(args), sort_keys=True)
+                obj = json.loads(args)
+                if not isinstance(obj, dict):
+                    raise ValueError()
+                if name == "terminal" and isinstance(obj.get("command"), str):
+                    obj = {"command": obj["command"].strip(), "workdir": obj.get("workdir")}
+                return name, json.dumps(obj, sort_keys=True)
             except (ValueError, TypeError):
                 raise Unsafe("invalid tool arguments")
 
@@ -151,13 +196,13 @@ class Scan:
             read = re.match(
                 r"^(get|list|read|search|fetch|check|lookup|describe)(_|$)", name, re.I
             )
-            if (
-                not uid
-                or not name
-                or uid in ids
-                or k in seen
-                or (k in previous and not read)
-            ):
+            if not uid or not name:
+                raise Unsafe("missing tool identity")
+            if uid in ids:
+                raise Unsafe("duplicate call id")
+            if name == "terminal":
+                read = terminal_query(args)
+            if k in seen or (k in previous and not read):
                 raise Unsafe("duplicate tool call")
             ids.add(uid)
             seen.add(k)

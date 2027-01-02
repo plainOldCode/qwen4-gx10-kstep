@@ -104,7 +104,7 @@ def proxy(target,model,audit,ledger=None,notice=False,variant="Y",*,window):
   if reason in rules['messages']:return kf['ask'](q,rules['messages'][reason])
   return g['add'](q,[reason])
 
- def guarded(obj,control=None):
+ def once(obj,control=None):
    control={} if control is None else control
    detect=__import__('runpy').run_path(str(__import__('pathlib').Path(__file__).with_name('recovery.py')))
    history=obj['messages']
@@ -135,7 +135,7 @@ def proxy(target,model,audit,ledger=None,notice=False,variant="Y",*,window):
     obj=output['inject'](obj,output['guidance'](checks))
    def attempt(q,end):
     if control.get('cancelled'):raise ConnectionAbortedError()
-    if control.get('attempts',0)>=3:raise detect['Unsafe']('generation budget exhausted')
+    if control.get('attempts',0)>=control.get('limit',3):raise detect['Unsafe']('generation budget exhausted')
     control["attempts"]=control.get("attempts",0)+1
     import socket
     def interrupt(r):
@@ -175,14 +175,14 @@ def proxy(target,model,audit,ledger=None,notice=False,variant="Y",*,window):
       return data,typ,rec,info
      except detect["Loop"]:
       nr=control.get("retries",0)
-      if nr>=2 or control["attempts"]>=3 or end-time.monotonic()<1:
+      if nr>=2 or control["attempts"]>=control.get("limit",3) or end-time.monotonic()<1:
        raise detect["Unsafe"]("repetition exhausted")
       control["retries"]=nr+1
       time.sleep(.25 * (nr+1))  # Allow cancellation to reach the scheduler.
       q=detect["retry"](obj,nr+1)
    try:
     start=time.monotonic()
-    end=start+window  # Shared by the initial generation and every guarded retry.
+    end=control["deadline"]  # Shared by the initial generation and every guarded retry.
     data,typ,rec,a=call(obj,end)
     if not a['complete']:raise RuntimeError('incomplete response')
     item=dict(first=a,retry=None,first_s=round(time.monotonic()-start,4))
@@ -265,8 +265,11 @@ def proxy(target,model,audit,ledger=None,notice=False,variant="Y",*,window):
     with lock:log.append(item)
     detect["inspect_body"](data,history)
     return 200,data,typ
-   except detect["Unsafe"]:
-    return 422,b'{"error":{"message":"Unverified or duplicate response withheld","type":"invalid_request_error","code":422}}','application/json'
+   except detect["Unsafe"] as exc:
+    code=detect["reason_code"](exc)
+    control["reason"]=code
+    control.setdefault("events",[]).append(code)
+    return 422,json.dumps({"error":{"message":"Gateway withheld response: "+code,"type":"invalid_request_error","code":422,"reason":code}}).encode(),"application/json"
    except (ConnectionResetError,BrokenPipeError):raise
    except urllib.error.HTTPError as e:
     with lock:log.append(dict(error=e.code))
@@ -274,4 +277,25 @@ def proxy(target,model,audit,ledger=None,notice=False,variant="Y",*,window):
    except Exception as e:
     with lock:log.append(dict(error=type(e).__name__))
     raise
+ def guarded(obj,control=None):
+   control={} if control is None else control
+   detect=__import__('runpy').run_path(str(__import__('pathlib').Path(__file__).with_name('recovery.py')))
+   control['deadline']=time.monotonic()+window
+   frozen=immutable(obj)
+   while True:
+    before=control.get("attempts",0)
+    control.pop("reason",None)
+    q=json.loads(frozen)
+    if before:q=detect["retry"](q,before)
+    result=once(q,control)
+    used=control.get("attempts",0)
+    control["retries"]=max(0,used-1)
+    if (result[0]!=422 or control.get("reason") not in detect["RETRYABLE"]
+        or used<=before or used>=control.get("limit",3) or control.get("cancelled")
+        or time.monotonic()+1>=control["deadline"]):
+     return result
+    if control.get("client_retry") and used==1:
+     control["delegate"]=True
+     return result
+    time.sleep(.25*used)
  return guarded

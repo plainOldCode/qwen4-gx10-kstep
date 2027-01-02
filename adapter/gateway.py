@@ -178,7 +178,9 @@ async def handle(req):
    h=meta(k if k!='tool_eval' else'T')
    h['X-DGX-Output-Limit']=str(cap)
    if k=='tool_eval':
-    control={}
+    offset=req.headers.get("X-DGX-Retry-Offset","0")
+    offset=int(offset) if offset in ("0","1","2") else 0
+    control={"limit":3-offset,"client_retry":req.headers.get("X-DGX-Client-Retry")=="v1"}
     future=asyncio.get_running_loop().run_in_executor(pool,guard,q,control)
     try:
      while not future.done():
@@ -187,6 +189,12 @@ async def handle(req):
      status,data,ct=future.result()
     finally:control['cancelled']=True
     h.update({'X-DGX-Recovery':'gateway','X-DGX-Retries':str(control.get('retries',0))})
+    if control.get("reason"):
+     h["X-DGX-Reason"]=control["reason"]
+    if control.get("delegate"):
+     h["X-DGX-Retryable"]="1"
+    if control.get("events") or control.get("retries") or offset:
+     print("dgx_guard",dumps(dict(reasons=control.get("events",[]),status=status,retries=control.get("retries",0),offset=offset)),flush=True)
     if status>=400 and ct!='application/json':return err(status,'Tool request failed')
     return web.Response(status=status,body=data,content_type=ct,headers=h)
    if path=='/v1/chat/completions' and (q.get('n') or 1)==1:

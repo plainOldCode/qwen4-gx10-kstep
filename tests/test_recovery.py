@@ -61,3 +61,27 @@ class Recovery(unittest.TestCase):
 
 def feed(s, **delta):
     s.feed(b"data: " + json.dumps({"choices": [{"delta": delta}]}).encode())
+
+
+class RepeatedTerminal(unittest.TestCase):
+    def check_repeat(self, previous, new, *, uid="b"):
+        def call(key, args):
+            return dict(id=key, function=dict(name="terminal", arguments=json.dumps(args)))
+        s=Scan()
+        feed(s, tool_calls=[call(uid,new)])
+        s.validate([dict(role="assistant",tool_calls=[call("a",previous)])])
+
+    def test_exact_query(self):
+        for cmd in ("pwd","git status","ls -la","nvidia-smi"):
+            self.check_repeat({"command":cmd},{"command":cmd})
+        with self.assertRaises(Unsafe):
+            self.check_repeat({"command":"pwd"},{"command":"pwd"},uid="a")
+
+    def test_not_a_query(self):
+        for cmd in ("touch marker","pwd > marker","ls; date","git status && pwd","ls\npwd","git add ."):
+            with self.assertRaises(Unsafe):
+                self.check_repeat({"command":cmd},{"command":cmd,"timeout":30})
+        for extra in ({"background":True},{"input":"data"},{"workdir":"$(pwd)"}):
+            args=dict(command="pwd",**extra)
+            with self.assertRaises(Unsafe):
+                self.check_repeat(args,args)
