@@ -25,6 +25,37 @@ def call(path,obj,timeout):
  r=http.Request(base+path,data=json.dumps(obj,ensure_ascii=False,allow_nan=False).encode(),headers={'Content-Type':'application/json'})
  return http.build_opener(http.ProxyHandler({}),NoRedirect()).open(r,timeout=timeout)
 guard=attach(call)
+recovery=runpy.run_path(str(P(__file__).with_name('recovery.py')))
+async def guarded_chat(req,client,path,q,h):
+ deadline=asyncio.get_running_loop().time()+limits['GENERAL_SECONDS']
+ for i in range(3):
+  if req.transport is None or req.transport.is_closing():raise ConnectionResetError()
+  left=deadline-asyncio.get_running_loop().time()
+  if left<=0:raise asyncio.TimeoutError()
+  body=q if not i else recovery['retry'](q,i)
+  h.update({'X-DGX-Recovery':'gateway','X-DGX-Retries':str(i)})
+  try:
+   async with client.post(base+path,json=body,allow_redirects=False,timeout=ClientTimeout(total=left)) as f:
+    if f.status!=200:return web.Response(status=f.status,body=await f.read(),content_type=f.content_type,headers=h)
+    if f.content_type=='text/event-stream':
+     scan=recovery['Scan']()
+     data=bytearray()
+     async for line in f.content:
+      if req.transport is None or req.transport.is_closing():raise ConnectionResetError()
+      scan.feed(line)
+      data.extend(line)
+     if not scan.done:raise recovery['Unsafe']('incomplete stream')
+     scan.validate(q["messages"])
+    else:
+     data=await f.read()
+     recovery['inspect_body'](data,q["messages"])
+    return web.Response(body=bytes(data),content_type=f.content_type,headers=h)
+  except recovery['Loop']:
+   if i<2:await asyncio.sleep(.25*(i+1))
+   continue
+  except recovery['Unsafe']:
+   break
+ return web.json_response({'error':{'message':'Repetition or unsafe completion withheld','type':'invalid_request_error','code':422}},status=422,headers=h)
 def dumps(x):return json.dumps(x,ensure_ascii=False,allow_nan=False,separators=(',',':'))
 def err(code,what):
  return web.json_response({'error':{'message':what,'type':'invalid_request_error' if code<500 else 'server_error','code':code}},status=code)
@@ -147,9 +178,21 @@ async def handle(req):
    h=meta(k if k!='tool_eval' else'T')
    h['X-DGX-Output-Limit']=str(cap)
    if k=='tool_eval':
-    status,data,ct=await asyncio.get_running_loop().run_in_executor(pool,guard,q)
+    control={}
+    future=asyncio.get_running_loop().run_in_executor(pool,guard,q,control)
+    try:
+     while not future.done():
+      if req.transport is None or req.transport.is_closing():raise ConnectionResetError()
+      await asyncio.wait([future],timeout=.1)
+     status,data,ct=future.result()
+    finally:control['cancelled']=True
+    h.update({'X-DGX-Recovery':'gateway','X-DGX-Retries':str(control.get('retries',0))})
     if status>=400 and ct!='application/json':return err(status,'Tool request failed')
     return web.Response(status=status,body=data,content_type=ct,headers=h)
+   if path=='/v1/chat/completions' and (q.get('n') or 1)==1:
+    if req.headers.get('X-DGX-Recovery')!='hermes-v1':
+     return await guarded_chat(req,client,path,q,h)
+    h['X-DGX-Recovery']='hermes-v1'
    async with client.post(base+path,data=dumps(q).encode(),headers={'Content-Type':'application/json'},allow_redirects=False)as f:
     if f.status!=200 or f.content_type!='text/event-stream':
      return web.Response(status=f.status,body=await f.read(),content_type=f.content_type,headers=h)

@@ -1,4 +1,4 @@
-"""Buffer one complete assistant turn before committing it. A single fresh request, no re-feeding generated text."""
+"""Buffer one complete assistant turn before committing it. At most two fresh retries, no re-feeding generated text."""
 import re,collections,itertools,json,hashlib,threading,time,http.server,urllib.request,urllib.error
 def find_cycle(seq,top=64):
  # Runs of identical tokens, exact short cycles, or four copies of a long period.
@@ -104,7 +104,10 @@ def proxy(target,model,audit,ledger=None,notice=False,variant="Y",*,window):
   if reason in rules['messages']:return kf['ask'](q,rules['messages'][reason])
   return g['add'](q,[reason])
 
- def guarded(obj):
+ def guarded(obj,control=None):
+   control={} if control is None else control
+   detect=__import__('runpy').run_path(str(__import__('pathlib').Path(__file__).with_name('recovery.py')))
+   history=obj['messages']
    obj=extend_begin(obj)
    current_state=kf['frame'](obj,guard,'T')
    context=guard['analyze'](obj,'T')
@@ -130,7 +133,10 @@ def proxy(target,model,audit,ledger=None,notice=False,variant="Y",*,window):
    if checks:
     with lock:policy['format_'+checks['kind']]+=1
     obj=output['inject'](obj,output['guidance'](checks))
-   def call(q,end):
+   def attempt(q,end):
+    if control.get('cancelled'):raise ConnectionAbortedError()
+    if control.get('attempts',0)>=3:raise detect['Unsafe']('generation budget exhausted')
+    control["attempts"]=control.get("attempts",0)+1
     import socket
     def interrupt(r):
      try:r.fp.raw._sock.shutdown(socket.SHUT_RDWR)
@@ -142,38 +148,45 @@ def proxy(target,model,audit,ledger=None,notice=False,variant="Y",*,window):
      alarm=threading.Timer(max(.01,end-time.monotonic()),interrupt,args=(r,))
      alarm.daemon=True;alarm.start()
      try:
-      data=r.read();typ=r.headers.get_content_type()
+      typ=r.headers.get_content_type()
+      if q.get("stream"):
+       buf=bytearray()
+       scan=detect["Scan"]()
+       for frame in r:
+        if control.get('cancelled'):raise ConnectionAbortedError()
+        scan.feed(frame)
+        buf.extend(frame)
+       if not scan.done:raise detect["Unsafe"]("truncated response")
+       data=bytes(buf)
+      else:
+       data=r.read()
+       detect["inspect_body"](data,history)
       if time.monotonic()>=end:raise TimeoutError()
      finally:alarm.cancel()
     rec,meta=summarize(data)
     return data,typ,rec,meta
+   def call(q,end):
+    while True:
+     try:
+      data,typ,rec,info=attempt(q,end)
+      if info.get('flags')==['empty_abort']:raise detect["Loop"]("empty_abort")
+      # Historical lexical heuristics are diagnostic only. They counted code blocks.
+      info['flags']=[]
+      return data,typ,rec,info
+     except detect["Loop"]:
+      nr=control.get("retries",0)
+      if nr>=2 or control["attempts"]>=3 or end-time.monotonic()<1:
+       raise detect["Unsafe"]("repetition exhausted")
+      control["retries"]=nr+1
+      time.sleep(.25 * (nr+1))  # Allow cancellation to reach the scheduler.
+      q=detect["retry"](obj,nr+1)
    try:
     start=time.monotonic()
     end=start+window  # Shared by the initial generation and every guarded retry.
     data,typ,rec,a=call(obj,end)
     if not a['complete']:raise RuntimeError('incomplete response')
     item=dict(first=a,retry=None,first_s=round(time.monotonic()-start,4))
-    why=retry_reason(a,end-time.monotonic())
-    item['decision']=why
-    if why=='retry':
-     if not lane.acquire(timeout=.75):item['decision']='busy'
-     else:
-      try:
-       remaining=end-time.monotonic()
-       if remaining<RETRY_RESERVE:item['decision']='out_of_time'
-       else:
-        q=limited(obj,remaining)
-        item['budget']=q.get('thinking_token_budget')
-        item['reserved']=round(remaining,3)
-        try:
-         candidate,ty,_,r2=call(q,end)
-         if not r2['complete']:raise ValueError('stream incomplete')
-         item['retry']=r2
-         data,typ=candidate,ty
-        except Exception as exc:
-         item['decision']='retry_failed'
-         item['retry_error']=type(exc).__name__
-      finally:lane.release()
+    item['decision']='validated'
     # Never replace any turn with calls. Typed constraints are computed solely
     # from the user input and the previous replies actually delivered.
     if checks:
@@ -250,7 +263,10 @@ def proxy(target,model,audit,ledger=None,notice=False,variant="Y",*,window):
     with lock:serial.update(stats)
     item['elapsed']=round(time.monotonic()-start,4)
     with lock:log.append(item)
+    detect["inspect_body"](data,history)
     return 200,data,typ
+   except detect["Unsafe"]:
+    return 422,b'{"error":{"message":"Unverified or duplicate response withheld","type":"invalid_request_error","code":422}}','application/json'
    except (ConnectionResetError,BrokenPipeError):raise
    except urllib.error.HTTPError as e:
     with lock:log.append(dict(error=e.code))
